@@ -2,6 +2,6 @@
 
 import sys
 
-from satedge_workflow_scheduler.cli import main
+from satedge_workflow_scheduler.interface.cli import main
 
 sys.exit(main())

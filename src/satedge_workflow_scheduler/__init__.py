@@ -1,6 +1,6 @@
 """Scheduler of workflow requests on a satellite constellation: MILP and sequential solvers.
 
-The public interface is in :mod:`satedge_workflow_scheduler.api`, and it is re-exported here::
+The public interface is in :mod:`satedge_workflow_scheduler.interface.api`, and it is re-exported here::
 
     from satedge_workflow_scheduler import load_instance, solve
 
@@ -9,7 +9,7 @@ The public interface is in :mod:`satedge_workflow_scheduler.api`, and it is re-e
     result.save("result.json")
 """
 
-from satedge_workflow_scheduler.api import (
+from satedge_workflow_scheduler.interface.api import (
     Result,
     SolverConfig,
     compare,

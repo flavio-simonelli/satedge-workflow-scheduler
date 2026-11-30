@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from sample import sample_instance
 
-from satedge_workflow_scheduler.cli import main
+from satedge_workflow_scheduler.interface.cli import main
 from satedge_workflow_scheduler.io import write_instance
 
 SEQUENTIAL = 'schema_version: "1.0.0"\nmethod: sequential\n'
