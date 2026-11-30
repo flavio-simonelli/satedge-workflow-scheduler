@@ -4,25 +4,16 @@ The solver comes from the solver file, if given; the options on the line overrid
 """
 
 import argparse
-import dataclasses
 import sys
 from pathlib import Path
 
 from satedge_workflow_scheduler import application
 from satedge_workflow_scheduler.interface.cli import output
-from satedge_workflow_scheduler.interface.cli.errors import UsageError
 from satedge_workflow_scheduler.interface.cli.options import (
     Subparsers,
     add_instance_arguments,
     load_instance_from,
 )
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.solvers.milp.backends.ports import SolveParams
-from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
-from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
-
-_MILP = "milp"
-_SEQUENTIAL = "sequential"
 
 
 def register(subparsers: Subparsers) -> None:
@@ -41,18 +32,14 @@ def register(subparsers: Subparsers) -> None:
 
     solver = parser.add_argument_group("solutore", "sovrascrivono il file del solutore")
     solver.add_argument(
-        "--method", choices=[_MILP, _SEQUENTIAL], help="metodo di soluzione"
+        "--method", choices=application.METHODS, help="metodo di soluzione"
     )
     solver.add_argument(
-        "--deadline",
-        choices=[mode.value for mode in DeadlineMode],
-        help="modalità delle scadenze",
+        "--deadline", choices=application.DEADLINES, help="modalità delle scadenze"
     )
 
     milp = parser.add_argument_group("MILP", "valgono solo con il metodo milp")
-    milp.add_argument(
-        "--level", type=int, choices=[int(level) for level in Level], help="livello"
-    )
+    milp.add_argument("--level", type=int, choices=application.LEVELS, help="livello")
     milp.add_argument(
         "--time-limit", type=float, metavar="S", help="limite di tempo in secondi"
     )
@@ -67,98 +54,26 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace) -> int:
     instance = load_instance_from(args)
-    result = application.solve(instance, solver_config(args))
+    config = application.configure_solver(args.solver, _options(args))
+    result = application.solve(instance, config)
     if args.output is not None:
         application.save_result(result, args.output)
+    summary = application.summarize(result)
     if not args.quiet:
-        print(output.summary(result))
-    found = result.metrics.violations
-    if args.check and found:
-        print(output.violations(found), file=sys.stderr)
+        print(output.summary(summary))
+    if args.check and summary.violations:
+        print(output.violations(summary.violations), file=sys.stderr)
         return 1
     return 0
 
 
-# --- Solver configuration: the solver file, with the options on the line ------------------
-
-
-def solver_config(args: argparse.Namespace) -> application.SolverConfig | None:
-    """The configuration to solve with; ``None`` lets :func:`application.solve` use its default.
-
-    The method is the one on the line, else the one of the solver file. With neither, any
-    option on the line makes it the MILP with its default level.
-
-    Raises:
-        UsageError: If MILP options are given for the sequential method.
-    """
-    base = None if args.solver is None else application.load_solver_config(args.solver)
-    method = args.method or _method_of(base)
-    if method is None:
-        return _milp(args, None) if _any_option_given(args) else None
-    if method == _SEQUENTIAL:
-        return _sequential(args, base)
-    return _milp(args, base)
-
-
-def _method_of(config: application.SolverConfig | None) -> str | None:
-    if config is None:
-        return None
-    return _SEQUENTIAL if isinstance(config, SequentialConfig) else _MILP
-
-
-def _sequential(
-    args: argparse.Namespace, base: application.SolverConfig | None
-) -> SequentialConfig:
-    if _milp_option_given(args):
-        raise UsageError(
-            "--level, --time-limit, --mip-gap, --threads e -v valgono solo per il MILP"
-        )
-    config = base if isinstance(base, SequentialConfig) else SequentialConfig()
-    return _with_deadline(config, args.deadline)
-
-
-def _milp(
-    args: argparse.Namespace, base: application.SolverConfig | None
-) -> MilpConfig:
-    config = base if isinstance(base, MilpConfig) else application.DEFAULT_CONFIG
-    if args.level is not None:
-        config = dataclasses.replace(config, level=Level(args.level))
-    config = _with_deadline(config, args.deadline)
-    return dataclasses.replace(config, solve=_with_solve_params(config.solve, args))
-
-
-def _with_deadline[C: (MilpConfig, SequentialConfig)](
-    config: C, deadline: str | None
-) -> C:
-    if deadline is None:
-        return config
-    return dataclasses.replace(config, deadline=DeadlineMode(deadline))
-
-
-def _with_solve_params(params: SolveParams, args: argparse.Namespace) -> SolveParams:
-    """The parameters of the MILP run, with those given on the line."""
-    return dataclasses.replace(
-        params,
-        time_limit=_given_or(args.time_limit, params.time_limit),
-        mip_gap=_given_or(args.mip_gap, params.mip_gap),
-        threads=_given_or(args.threads, params.threads),
-        verbose=params.verbose or args.verbose,
-    )
-
-
-def _given_or[T](given: T | None, default: T) -> T:
-    return default if given is None else given
-
-
-def _any_option_given(args: argparse.Namespace) -> bool:
-    return _milp_option_given(args) or args.deadline is not None
-
-
-def _milp_option_given(args: argparse.Namespace) -> bool:
-    return bool(
-        args.level is not None
-        or args.time_limit is not None
-        or args.mip_gap is not None
-        or args.threads is not None
-        or args.verbose
+def _options(args: argparse.Namespace) -> application.SolverOptions:
+    return application.SolverOptions(
+        method=args.method,
+        deadline=args.deadline,
+        level=args.level,
+        time_limit=args.time_limit,
+        mip_gap=args.mip_gap,
+        threads=args.threads,
+        verbose=args.verbose,
     )

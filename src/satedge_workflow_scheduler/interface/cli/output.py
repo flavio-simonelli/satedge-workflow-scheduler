@@ -1,7 +1,7 @@
 """What the commands print and write: the summary of a solve, the violations, tables, error
 messages, and the files the commands are asked to write."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from satedge_workflow_scheduler.application import (
@@ -10,47 +10,41 @@ from satedge_workflow_scheduler.application import (
     InfeasibleError,
     InternalError,
     InvalidInputError,
-    Result,
     SolveFailedError,
     SolverUnavailableError,
+    Summary,
 )
-from satedge_workflow_scheduler.domain.requests import Priority
-from satedge_workflow_scheduler.domain.solution import Solution
 from satedge_workflow_scheduler.interface.cli.errors import (
     CliError,
     OutputFileError,
     UsageError,
 )
-from satedge_workflow_scheduler.scheduling.feasibility import Violation
 
 
-def summary(result: Result) -> str:
+def summary(figures: Summary) -> str:
     """The lines printed after a solve."""
-    stats = result.statistics
-    metrics = result.metrics
-    solution = result.solution
     lines = [
-        f"Istanza: {result.instance.name or '(senza nome)'}",
-        f"Metodo: {stats.method}; scadenze: {result.deadline.value}",
-        f"Stato: {solution.status.value}",
-        f"Richieste accettate: {len(metrics.accepted_ids)} su {len(metrics.requests)}",
-        _by_priority(result, Priority.URGENT, "urgenti"),
-        _by_priority(result, Priority.NON_URGENT, "non urgenti"),
-        f"Ritardo totale: {metrics.total_tardiness:.1f} s",
-        f"Tempo di risposta medio: {_seconds(metrics.mean_response)}",
-        f"Obiettivo: {_objective(solution)}",
-        f"Tempo del solver: {_seconds(stats.solver_time_s)}",
-        f"Tempo totale: {_seconds(stats.wall_time_s)}",
+        f"Istanza: {figures.instance or '(senza nome)'}",
+        f"Metodo: {figures.method}; scadenze: {figures.deadline}",
+        f"Stato: {figures.status}",
+        f"Richieste accettate: {figures.accepted} su {figures.requests}",
+        f"  urgenti: {figures.urgent_accepted} su {figures.urgent}",
+        f"  non urgenti: {figures.non_urgent_accepted} su {figures.non_urgent}",
+        f"Ritardo totale: {figures.total_tardiness_s:.1f} s",
+        f"Tempo di risposta medio: {_seconds(figures.mean_response_s)}",
+        f"Obiettivo: {_objective(figures)}",
+        f"Tempo del solver: {_seconds(figures.solver_time_s)}",
+        f"Tempo totale: {_seconds(figures.wall_time_s)}",
         # the bound of the solver is on the objective of the model, not on the one above:
         # it stays in the result file, and the gap says whether the solution is optimal
-        f"Gap: {_number(stats.gap)}",
-        f"Violazioni: {len(metrics.violations)}",
+        f"Gap: {_number(figures.gap)}",
+        f"Violazioni: {len(figures.violations)}",
     ]
     return "\n".join(lines)
 
 
-def violations(found: Sequence[Violation]) -> str:
-    """One line per violation."""
+def violations(found: Iterable[object]) -> str:
+    """One line per violation, from its description."""
     return "\n".join(f"violazione: {v}" for v in found)
 
 
@@ -121,17 +115,10 @@ def _kind(found: ApplicationError | CliError) -> str:
             return "errore"
 
 
-def _by_priority(result: Result, priority: Priority, label: str) -> str:
-    metrics = result.metrics
-    accepted = metrics.count(priority, accepted=True)
-    total = accepted + metrics.count(priority, accepted=False)
-    return f"  {label}: {accepted} su {total}"
-
-
-def _objective(solution: Solution) -> str:
-    if solution.objective is None:
+def _objective(figures: Summary) -> str:
+    if figures.objective is None or figures.objective_response_s is None:
         return "-"
-    return f"{solution.objective.primary:.4g} (risposta {solution.objective.response:.1f} s)"
+    return f"{figures.objective:.4g} (risposta {figures.objective_response_s:.1f} s)"
 
 
 def _seconds(value: float | None) -> str:

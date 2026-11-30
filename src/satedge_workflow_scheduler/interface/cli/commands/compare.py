@@ -36,7 +36,9 @@ def register(subparsers: Subparsers) -> None:
 def run(args: argparse.Namespace) -> int:
     instance = load_instance_from(args)
     results = application.compare(instance, _load_solvers(args.solvers))
-    rows = [_row(label, result) for label, result in results.items()]
+    rows = [
+        _row(label, application.summarize(result)) for label, result in results.items()
+    ]
     print(output.table(rows))
     if args.output is not None:
         _write(args.output, rows)
@@ -54,25 +56,21 @@ def _load_solvers(paths: Sequence[Path]) -> dict[str, application.SolverConfig]:
     return configs
 
 
-def _row(label: str, result: application.Result) -> Row:
+def _row(label: str, figures: application.Summary) -> Row:
     """The figures of one solver, as a row of the comparison."""
-    metrics = result.metrics
-    solution = result.solution
-    stats = result.statistics
-    objective = solution.objective.primary if solution.objective else None
     return {
         "solutore": label,
-        "metodo": stats.method,
-        "stato": solution.status.value,
-        "accettate": len(metrics.accepted_ids),
-        "rifiutate": len(metrics.requests) - len(metrics.accepted_ids),
-        "ritardo_totale_s": round(metrics.total_tardiness, 3),
-        "risposta_media_s": _round(metrics.mean_response),
-        "obiettivo": _round(objective),
-        "tempo_solver_s": _round(stats.solver_time_s),
-        "tempo_totale_s": _round(stats.wall_time_s),
-        "gap": _round(stats.gap),
-        "violazioni": len(metrics.violations),
+        "metodo": figures.method,
+        "stato": figures.status,
+        "accettate": figures.accepted,
+        "rifiutate": figures.rejected,
+        "ritardo_totale_s": round(figures.total_tardiness_s, 3),
+        "risposta_media_s": _round(figures.mean_response_s),
+        "obiettivo": _round(figures.objective),
+        "tempo_solver_s": _round(figures.solver_time_s),
+        "tempo_totale_s": _round(figures.wall_time_s),
+        "gap": _round(figures.gap),
+        "violazioni": len(figures.violations),
     }
 
 

@@ -62,7 +62,7 @@ def test_quiet_solve_prints_nothing(
     assert capsys.readouterr().out == ""
 
 
-def test_a_milp_option_with_the_heuristic_is_a_usage_error(
+def test_a_milp_option_with_the_heuristic_is_invalid_input(
     files: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code = main(
@@ -76,7 +76,9 @@ def test_a_milp_option_with_the_heuristic_is_a_usage_error(
         ]
     )
     assert code == 1
-    assert "valgono solo per il MILP" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert err.startswith("errore: dati non validi: ")
+    assert "only to the MILP" in err
 
 
 def test_a_missing_instance_is_reported_with_exit_code_one(
