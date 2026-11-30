@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 from satedge_workflow_scheduler.application import (
-    DEFAULT_CONFIG,
     InvalidInputError,
     SolverOptions,
     configure_solver,
 )
+from satedge_workflow_scheduler.application.usecases.solve import MILP_CONFIG
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -28,11 +28,17 @@ def test_nothing_given_leaves_the_default_to_solve() -> None:
     assert configure_solver() is None
 
 
-def test_an_option_alone_starts_from_the_default_milp() -> None:
+def test_a_milp_option_alone_starts_from_the_milp_base() -> None:
     config = configure_solver(options=SolverOptions(time_limit=5.0))
     assert isinstance(config, MilpConfig)
-    assert config.level == DEFAULT_CONFIG.level
+    assert config.level == MILP_CONFIG.level
     assert config.solve.time_limit == 5.0
+
+
+def test_a_deadline_alone_starts_from_the_sequential_method() -> None:
+    config = configure_solver(options=SolverOptions(deadline="soft"))
+    assert isinstance(config, SequentialConfig)
+    assert config.deadline == DeadlineMode.SOFT
 
 
 def test_the_options_override_the_milp() -> None:

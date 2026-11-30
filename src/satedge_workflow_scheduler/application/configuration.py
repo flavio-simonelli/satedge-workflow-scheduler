@@ -12,7 +12,10 @@ from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import SolverConfig
-from satedge_workflow_scheduler.application.usecases.solve import DEFAULT_CONFIG
+from satedge_workflow_scheduler.application.usecases.solve import (
+    MILP_CONFIG,
+    SEQUENTIAL_CONFIG,
+)
 from satedge_workflow_scheduler.io.files import load_solver_config
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.errors import SolverConfigError
@@ -31,6 +34,9 @@ DEADLINES: tuple[str, ...] = tuple(mode.value for mode in DeadlineMode)
 
 LEVELS: tuple[int, ...] = tuple(int(level) for level in Level)
 """The levels of the MILP a client can choose."""
+
+VERBOSE: bool = False
+"""Whether the solver writes its log when the client does not ask for it."""
 
 
 @dataclass(frozen=True)
@@ -53,7 +59,7 @@ class SolverOptions:
     time_limit: float | None = None
     mip_gap: float | None = None
     threads: int | None = None
-    verbose: bool = False
+    verbose: bool = VERBOSE
 
     @property
     def milp_given(self) -> bool:
@@ -78,9 +84,10 @@ def configure_solver(
 ) -> SolverConfig | None:
     """The configuration of the solver file, if given, with ``options`` applied over it.
 
-    The method is the one of the options, else the one of the file. With neither, any option
-    makes it :data:`DEFAULT_CONFIG` with the options applied; with no option at all, ``None``
-    lets :func:`solve` use its default.
+    The method is the one of the options, else the one of the file. With neither, the options
+    of the MILP make it the MILP (from :data:`MILP_CONFIG`), the other options make it the
+    sequential method, and no option at all gives ``None``, which lets :func:`solve` use
+    :data:`DEFAULT_CONFIG`.
 
     Raises:
         FileAccessError: If the solver file cannot be read.
@@ -91,7 +98,9 @@ def configure_solver(
     base = None if solver_file is None else load_solver_config(solver_file)
     method = given.method or _method_of(base)
     if method is None:
-        return _milp(given, None) if given.any_given else None
+        if given.milp_given:
+            return _milp(given, None)
+        return _sequential(given, None) if given.any_given else None
     if method == SEQUENTIAL:
         return _sequential(given, base)
     if method == MILP:
@@ -113,12 +122,12 @@ def _sequential(options: SolverOptions, base: SolverConfig | None) -> Sequential
             "level, time limit, MIP gap, threads and verbose apply only to the MILP, "
             "not to the sequential method"
         )
-    config = base if isinstance(base, SequentialConfig) else SequentialConfig()
+    config = base if isinstance(base, SequentialConfig) else SEQUENTIAL_CONFIG
     return _with_deadline(config, options.deadline)
 
 
 def _milp(options: SolverOptions, base: SolverConfig | None) -> MilpConfig:
-    config = base if isinstance(base, MilpConfig) else DEFAULT_CONFIG
+    config = base if isinstance(base, MilpConfig) else MILP_CONFIG
     if options.level is not None:
         config = dataclasses.replace(config, level=_level(options.level))
     config = _with_deadline(config, options.deadline)

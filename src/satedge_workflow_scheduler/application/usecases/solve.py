@@ -20,8 +20,17 @@ from satedge_workflow_scheduler.solvers.milp.strategy import BackendFactory
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 from satedge_workflow_scheduler.solvers.sequential.solver import SequentialSolver
 
-DEFAULT_CONFIG = MilpConfig(level=Level.PLMM_CAPACITY)
-"""The configuration used when none is given: the MILP at its highest level."""
+SEQUENTIAL_CONFIG = SequentialConfig()
+"""The sequential heuristic with its defaults: the base that the options of a client apply to."""
+
+MILP_CONFIG = MilpConfig(level=Level.PLMM_CAPACITY)
+"""The MILP at its highest level: the base that the options of a client apply to."""
+
+DEFAULT_CONFIG = SEQUENTIAL_CONFIG
+"""The configuration used when none is given: the sequential heuristic."""
+
+DEFAULT_BACKEND: BackendFactory = GurobiBackend
+"""The backend of the MILP when none is given: Gurobi."""
 
 
 @translate_errors
@@ -33,8 +42,8 @@ def solve(
 ) -> Result:
     """Solve ``instance`` with ``config``; by default :data:`DEFAULT_CONFIG`.
 
-    The MILP runs on Gurobi unless ``backend`` gives another backend; the sequential heuristic
-    needs none.
+    The sequential heuristic runs by default and needs no backend. The MILP runs on Gurobi
+    unless ``backend`` gives another backend.
 
     Raises:
         InvalidInputError: If the configuration is not valid for the instance.
@@ -46,7 +55,7 @@ def solve(
     if isinstance(chosen, SequentialConfig):
         run = SequentialSolver(chosen).run(instance)
     else:
-        run = MilpSolver(chosen, backend or GurobiBackend).run(instance)
+        run = MilpSolver(chosen, backend or DEFAULT_BACKEND).run(instance)
     metrics = analyze(instance, run.solution, chosen.deadline)
     return Result(instance, run, metrics, chosen.deadline)
 
