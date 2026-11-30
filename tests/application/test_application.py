@@ -1,8 +1,7 @@
-"""The public facade: solving from Python and from files, and planning the next epoch."""
+"""The public facade: solving from Python and from files, and comparing configurations."""
 
 from __future__ import annotations
 
-import dataclasses
 from pathlib import Path
 
 import pytest
@@ -53,52 +52,6 @@ def test_solve_file_reads_the_instance_and_the_solver_and_saves_the_result(
 
     assert result.statistics.method == "sequential"
     assert (tmp_path / "result.json").exists()
-
-
-def test_the_next_epoch_keeps_the_undelivered_requests_as_committed() -> None:
-    instance = sample_instance()
-    result = scheduler.solve(instance, SequentialConfig())
-    release = dict(instance.plan_release)
-
-    epoch = scheduler.next_epoch(instance, result, now=0.0, plan_release=release)
-
-    accepted = set(result.solution.accepted_ids)
-    assert {r.id for r in epoch.requests} == accepted
-    assert epoch.committed.request_ids == frozenset(accepted)
-    assert dict(epoch.plan_release) == release
-
-
-def test_the_next_epoch_drops_what_is_delivered_before_now() -> None:
-    instance = sample_instance()
-    result = scheduler.solve(instance, SequentialConfig())
-
-    epoch = scheduler.next_epoch(
-        instance, result, now=1e9, plan_release=dict(instance.plan_release)
-    )
-
-    assert epoch.requests == ()
-    assert epoch.committed.request_ids == frozenset()
-
-
-def test_a_new_request_joins_the_epoch_and_the_epoch_can_be_solved() -> None:
-    instance = sample_instance()
-    result = scheduler.solve(instance, SequentialConfig())
-    newcomer = dataclasses.replace(
-        next(r for r in instance.requests if r.id == "r2"), id="r3", release=0.0
-    )
-
-    epoch = scheduler.next_epoch(
-        instance,
-        result,
-        now=0.0,
-        new_requests=(newcomer,),
-        plan_release=dict(instance.plan_release),
-    )
-    next_result = scheduler.solve(epoch, SequentialConfig())
-
-    assert "r3" in {r.id for r in epoch.requests}
-    assert not epoch.is_committed("r3")
-    assert next_result.metrics.violations == ()
 
 
 def test_compare_solves_once_per_label() -> None:

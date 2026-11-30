@@ -7,7 +7,6 @@ only the errors of :mod:`.errors`.
 - :mod:`.result`: the outcome of a solve, and how to save it.
 - :mod:`.solve`: solve an instance, from Python objects or from files.
 - :mod:`.compare`: solve one instance with several configurations.
-- :mod:`.epoch`: the instance of the next planning epoch.
 - :mod:`.check`: check a stored result against its instance.
 - :mod:`.configuration`: the solver configuration, from a file and the options of a client.
 - :mod:`.summary`: the figures of a solve, ready to be shown.
@@ -25,7 +24,6 @@ from satedge_workflow_scheduler.application.configuration import (
     SolverOptions,
     configure_solver,
 )
-from satedge_workflow_scheduler.application.epoch import next_epoch
 from satedge_workflow_scheduler.application.errors import (
     ApplicationError,
     FileAccessError,
@@ -83,7 +81,6 @@ __all__ = [
     "load_instance",
     "load_online_state",
     "load_solver_config",
-    "next_epoch",
     "read_result",
     "save_result",
     "solve",

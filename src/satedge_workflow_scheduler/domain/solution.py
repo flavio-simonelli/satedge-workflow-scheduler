@@ -76,9 +76,7 @@ class Transfer:
 class Schedule:
     """A calendar: the task executions and the data transmissions of some requests.
 
-    The same type is the committed calendar of an instance and the calendar of a solution:
-    the calendar of the next epoch is the one of the solution, restricted to the requests
-    not yet delivered (:meth:`restricted_to`).
+    The same type is the committed calendar of an instance and the calendar of a solution.
 
     Attributes:
         executions: Executions of the tasks, at most one per task of a request.
