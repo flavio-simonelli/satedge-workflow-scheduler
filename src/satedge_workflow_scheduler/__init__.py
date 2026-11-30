@@ -1,19 +1,20 @@
 """Scheduler of workflow requests on a satellite constellation: MILP and sequential solvers.
 
-The public interface is in :mod:`satedge_workflow_scheduler.interface.api`, and it is re-exported here::
+The use cases are in :mod:`satedge_workflow_scheduler.application`, and they are re-exported here::
 
-    from satedge_workflow_scheduler import load_instance, solve
+    from satedge_workflow_scheduler import load_instance, save_result, solve
 
     instance = load_instance("instance.yaml")
     result = solve(instance)
-    result.save("result.json")
+    save_result(result, "result.json")
 """
 
-from satedge_workflow_scheduler.interface.api import (
+from satedge_workflow_scheduler.application import (
     Result,
     SolverConfig,
     compare,
     next_epoch,
+    save_result,
     solve,
     solve_file,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "load_solver_config",
     "next_epoch",
     "read_result",
+    "save_result",
     "solve",
     "solve_file",
     "write_instance",

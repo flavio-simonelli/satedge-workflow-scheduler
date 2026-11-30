@@ -8,7 +8,7 @@ import dataclasses
 import sys
 from pathlib import Path
 
-from satedge_workflow_scheduler.interface import api
+from satedge_workflow_scheduler import application
 from satedge_workflow_scheduler.interface.cli import output
 from satedge_workflow_scheduler.interface.cli.errors import UsageError
 from satedge_workflow_scheduler.interface.cli.options import (
@@ -68,9 +68,9 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace) -> int:
     instance = load_instance_from(args)
-    result = api.solve(instance, solver_config(args))
+    result = application.solve(instance, solver_config(args))
     if args.output is not None:
-        result.save(args.output)
+        application.save_result(result, args.output)
     if not args.quiet:
         print(output.summary(result))
     found = result.metrics.violations
@@ -83,8 +83,8 @@ def run(args: argparse.Namespace) -> int:
 # --- Solver configuration: the solver file, with the options on the line ------------------
 
 
-def solver_config(args: argparse.Namespace) -> api.SolverConfig | None:
-    """The configuration to solve with; ``None`` lets :func:`api.solve` use its default.
+def solver_config(args: argparse.Namespace) -> application.SolverConfig | None:
+    """The configuration to solve with; ``None`` lets :func:`application.solve` use its default.
 
     The method is the one on the line, else the one of the solver file. With neither, any
     option on the line makes it the MILP with its default level.
@@ -101,14 +101,14 @@ def solver_config(args: argparse.Namespace) -> api.SolverConfig | None:
     return _milp(args, base)
 
 
-def _method_of(config: api.SolverConfig | None) -> str | None:
+def _method_of(config: application.SolverConfig | None) -> str | None:
     if config is None:
         return None
     return _SEQUENTIAL if isinstance(config, SequentialConfig) else _MILP
 
 
 def _sequential(
-    args: argparse.Namespace, base: api.SolverConfig | None
+    args: argparse.Namespace, base: application.SolverConfig | None
 ) -> SequentialConfig:
     if _milp_option_given(args):
         raise UsageError(
@@ -118,10 +118,10 @@ def _sequential(
     return _with_deadline(config, args.deadline)
 
 
-def _milp(args: argparse.Namespace, base: api.SolverConfig | None) -> MilpConfig:
-    config = (
-        base if isinstance(base, MilpConfig) else MilpConfig(level=Level.PLMM_CAPACITY)
-    )
+def _milp(
+    args: argparse.Namespace, base: application.SolverConfig | None
+) -> MilpConfig:
+    config = base if isinstance(base, MilpConfig) else application.DEFAULT_CONFIG
     if args.level is not None:
         config = dataclasses.replace(config, level=Level(args.level))
     config = _with_deadline(config, args.deadline)

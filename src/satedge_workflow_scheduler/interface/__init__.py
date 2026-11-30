@@ -1,5 +1,6 @@
-"""The ways to use the scheduler from outside.
+"""The ways to use the scheduler from outside, each a thin layer over the use cases.
 
-- :mod:`.api`: the Python interface, for other programs such as the constellation simulator.
-- :mod:`.cli`: the command line, a thin layer over the Python interface.
+- :mod:`.cli`: the command line.
+
+The use cases themselves are in :mod:`satedge_workflow_scheduler.application`.
 """

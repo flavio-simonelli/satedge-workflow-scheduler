@@ -31,7 +31,7 @@ def test_solving_with_the_heuristic_gives_the_solution_metrics_and_statistics() 
 def test_the_saved_result_reads_back_as_the_same_solution(tmp_path: Path) -> None:
     result = scheduler.solve(sample_instance(), SequentialConfig())
     file = tmp_path / "out" / "result.json"
-    result.save(file)
+    scheduler.save_result(result, file)
 
     back = read_result(file)
     assert back.outcomes == result.solution.outcomes

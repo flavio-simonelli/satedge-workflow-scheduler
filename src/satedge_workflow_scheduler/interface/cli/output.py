@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping, Sequence
 
+from satedge_workflow_scheduler.application import Result
 from satedge_workflow_scheduler.domain.requests import Priority
 from satedge_workflow_scheduler.domain.solution import Solution
-from satedge_workflow_scheduler.interface.api import Result
 from satedge_workflow_scheduler.scheduling.feasibility import Violation
 
 

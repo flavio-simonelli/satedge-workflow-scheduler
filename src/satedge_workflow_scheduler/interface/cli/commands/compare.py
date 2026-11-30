@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from satedge_workflow_scheduler.interface import api
+from satedge_workflow_scheduler import application
 from satedge_workflow_scheduler.interface.cli import output
 from satedge_workflow_scheduler.interface.cli.errors import UsageError
 from satedge_workflow_scheduler.interface.cli.options import (
@@ -35,7 +35,7 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace) -> int:
     instance = load_instance_from(args)
-    results = api.compare(instance, _load_solvers(args.solvers))
+    results = application.compare(instance, _load_solvers(args.solvers))
     rows = [_row(label, result) for label, result in results.items()]
     print(output.table(rows))
     if args.output is not None:
@@ -43,9 +43,9 @@ def run(args: argparse.Namespace) -> int:
     return 1 if any(row["violazioni"] for row in rows) else 0
 
 
-def _load_solvers(paths: Sequence[Path]) -> dict[str, api.SolverConfig]:
+def _load_solvers(paths: Sequence[Path]) -> dict[str, application.SolverConfig]:
     """Each solver file, labelled by its name without extension."""
-    configs: dict[str, api.SolverConfig] = {}
+    configs: dict[str, application.SolverConfig] = {}
     for path in paths:
         label = path.stem
         if label in configs:
@@ -54,7 +54,7 @@ def _load_solvers(paths: Sequence[Path]) -> dict[str, api.SolverConfig]:
     return configs
 
 
-def _row(label: str, result: api.Result) -> Row:
+def _row(label: str, result: application.Result) -> Row:
     """The figures of one solver, as a row of the comparison."""
     metrics = result.metrics
     solution = result.solution
