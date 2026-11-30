@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
@@ -16,6 +17,7 @@ from satedge_workflow_scheduler.scheduling.feasibility import check
 from satedge_workflow_scheduler.solvers.milp.backends.gurobi import GurobiBackend
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.milp.solver import MilpSolver
+from satedge_workflow_scheduler.solvers.base import Solver
 from satedge_workflow_scheduler.solvers.milp.strategy import BackendFactory
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 from satedge_workflow_scheduler.solvers.sequential.solver import SequentialSolver
@@ -31,6 +33,25 @@ DEFAULT_CONFIG = SEQUENTIAL_CONFIG
 
 DEFAULT_BACKEND: BackendFactory = GurobiBackend
 """The backend of the MILP when none is given: Gurobi."""
+
+
+def _sequential(config: SolverConfig, backend: BackendFactory | None) -> Solver:
+    assert isinstance(config, SequentialConfig)
+    return SequentialSolver(config)
+
+
+def _milp(config: SolverConfig, backend: BackendFactory | None) -> Solver:
+    assert isinstance(config, MilpConfig)
+    return MilpSolver(config, backend or DEFAULT_BACKEND)
+
+
+SOLVER_FACTORIES: dict[
+    type[SolverConfig], Callable[[SolverConfig, BackendFactory | None], Solver]
+] = {
+    SequentialConfig: _sequential,
+    MilpConfig: _milp,
+}
+"""The solver of each kind of configuration: a new method adds its configuration type here."""
 
 
 @translate_errors
@@ -52,10 +73,8 @@ def solve(
         SolveFailedError: If the solver stops without a usable solution.
     """
     chosen = DEFAULT_CONFIG if config is None else config
-    if isinstance(chosen, SequentialConfig):
-        run = SequentialSolver(chosen).run(instance)
-    else:
-        run = MilpSolver(chosen, backend or DEFAULT_BACKEND).run(instance)
+    solver = SOLVER_FACTORIES[type(chosen)](chosen, backend)
+    run = solver.run(instance)
     violations = check(instance, run.solution, chosen.deadline)
     return Result(instance, run, chosen.deadline, violations)
 
