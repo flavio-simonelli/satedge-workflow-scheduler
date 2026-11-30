@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
+from satedge_workflow_scheduler import application
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.io.files import load_instance
 
 type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 """Where each command adds its own parser."""
@@ -21,6 +21,6 @@ def add_instance_arguments(parser: argparse.ArgumentParser) -> None:
 
 def load_instance_from(args: argparse.Namespace) -> ProblemInstance:
     """The instance named by the arguments of :func:`add_instance_arguments`."""
-    return load_instance(
+    return application.load_instance(
         args.instance, contact_plan=args.contact_plan, online=args.online
     )

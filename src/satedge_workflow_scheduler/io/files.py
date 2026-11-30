@@ -80,7 +80,8 @@ def load_online_state(path: str | Path) -> tuple[dict[NodeId, float], Schedule]:
     restricted to the requests the file lists, if it lists any.
 
     Raises:
-        DocumentError: If a file cannot be read or does not match its format.
+        DocumentError: If a file cannot be read, does not match its format, or describes a
+            calendar that the domain rejects.
     """
     file = Path(path)
     doc = read_document(file, OnlineDoc)
@@ -89,13 +90,22 @@ def load_online_state(path: str | Path) -> tuple[dict[NodeId, float], Schedule]:
         for node, value in doc.plan_release_s.items()
     }
     committed = doc.committed
-    if committed.result is None:
-        return release, schedule_from_documents(
-            committed.executions, committed.transfers
-        )
-    schedule = read_result(file.parent / committed.result).schedule
-    if committed.requests is not None:
-        schedule = schedule.restricted_to(committed.requests)
+    stored = (
+        None
+        if committed.result is None
+        else read_result(file.parent / committed.result)
+    )
+    try:
+        if stored is None:
+            schedule = schedule_from_documents(
+                committed.executions, committed.transfers
+            )
+        else:
+            schedule = stored.schedule
+        if committed.requests is not None:
+            schedule = schedule.restricted_to(committed.requests)
+    except (SchedulerError, ValueError) as error:
+        raise DocumentError(f"{file}: {error}") from error
     return release, schedule
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from satedge_workflow_scheduler.analysis import analyze
+from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import (
     Result,
     SolverConfig,
@@ -23,6 +24,7 @@ DEFAULT_CONFIG = MilpConfig(level=Level.PLMM_CAPACITY)
 """The configuration used when none is given: the MILP at its highest level."""
 
 
+@translate_errors
 def solve(
     instance: ProblemInstance,
     config: SolverConfig | None = None,
@@ -35,8 +37,10 @@ def solve(
     needs none.
 
     Raises:
-        SolverError: If the solver fails, stops without a solution, or Gurobi is not installed.
-        InfeasibleModelError: If the solver proves that there is no solution.
+        InvalidInputError: If the configuration is not valid for the instance.
+        InfeasibleError: If the solver proves that there is no solution.
+        SolverUnavailableError: If Gurobi is not installed or its licence refuses the model.
+        SolveFailedError: If the solver stops without a usable solution.
     """
     chosen = DEFAULT_CONFIG if config is None else config
     if isinstance(chosen, SequentialConfig):
@@ -47,6 +51,7 @@ def solve(
     return Result(instance, run, metrics, chosen.deadline)
 
 
+@translate_errors
 def solve_file(
     instance_path: str | Path,
     *,
@@ -59,8 +64,9 @@ def solve_file(
     """Load an instance and solver configuration from files, solve, and optionally save.
 
     Raises:
-        DocumentError: If one of the files cannot be read or is not valid.
-        SolverError: As :func:`solve`.
+        FileAccessError: If a file cannot be read, or the result cannot be written.
+        InvalidInputError: If a file is not valid.
+        InfeasibleError, SolverUnavailableError, SolveFailedError: As :func:`solve`.
     """
     instance = load_instance(instance_path, contact_plan=contact_plan, online=online)
     config = None if solver is None else load_solver_config(solver)

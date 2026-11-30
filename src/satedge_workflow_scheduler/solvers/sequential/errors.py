@@ -1,15 +1,16 @@
-"""Exceptions of the sequential heuristics."""
+"""Errors of the sequential heuristics."""
 
 from __future__ import annotations
 
-from satedge_workflow_scheduler.common.errors import SchedulerError
+from satedge_workflow_scheduler.domain.errors import InstanceError
+from satedge_workflow_scheduler.solvers.errors import SolverConfigError
 
 
-class SequentialConfigError(SchedulerError):
+class SequentialConfigError(SolverConfigError):
     """A configuration of the sequential heuristic is not valid."""
 
 
-class CommittedCalendarError(SchedulerError):
+class CommittedCalendarError(InstanceError):
     """The committed calendar of an instance does not deliver a committed request.
 
     Unlike a failure of the solver, this is a fault of the input: the committed calendar comes from

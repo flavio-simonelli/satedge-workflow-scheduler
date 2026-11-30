@@ -5,11 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
+from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import Result
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.requests import Request
 
 
+@translate_errors
 def next_epoch(
     instance: ProblemInstance,
     result: Result,
@@ -26,7 +28,8 @@ def next_epoch(
     satellites in the next epoch.
 
     Raises:
-        InstanceError: If the new requests repeat an identifier, or the plan release is invalid.
+        InvalidInputError: If the new requests repeat an identifier, or the plan release is
+            invalid.
     """
     pending = frozenset(
         o.request_id

@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 from types import ModuleType
 from typing import Any
 
-from satedge_workflow_scheduler.solvers.errors import SolverError
+from satedge_workflow_scheduler.solvers.errors import BackendError
 from satedge_workflow_scheduler.solvers.milp.backends.ports import (
     BackendStatus,
     SolveParams,
@@ -32,7 +32,7 @@ def _import_gurobipy() -> ModuleType:
     try:
         import gurobipy
     except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise SolverError(
+        raise BackendError(
             "the Gurobi backend needs gurobipy: install the extra with `uv sync --extra gurobi`"
         ) from exc
     return gurobipy
@@ -65,8 +65,17 @@ class GurobiBackend:
     """
 
     def __init__(self) -> None:
+        """Start Gurobi with an empty model.
+
+        Raises:
+            BackendError: If gurobipy is not installed, or Gurobi refuses to start, for
+                example because there is no valid licence.
+        """
         self._gp = _import_gurobipy()
-        self._model: Any = self._gp.Model(env=_quiet_env(self._gp))
+        try:
+            self._model: Any = self._gp.Model(env=_quiet_env(self._gp))
+        except self._gp.GurobiError as error:
+            raise BackendError(f"Gurobi cannot start: {error}") from error
         self._vars: list[Any] = []
 
     def add_var(self, lb: float, ub: float, kind: VarKind, name: str = "") -> Var:
@@ -128,9 +137,17 @@ class GurobiBackend:
             self._vars[var].Start = value
 
     def solve(self, params: SolveParams) -> SolveResult:
-        """Solve the model and translate the outcome."""
+        """Solve the model and translate the outcome.
+
+        Raises:
+            BackendError: If Gurobi refuses to solve, for example because the model is too
+                large for its licence.
+        """
         self._apply(params)
-        self._model.optimize()
+        try:
+            self._model.optimize()
+        except self._gp.GurobiError as error:
+            raise BackendError(f"Gurobi cannot solve the model: {error}") from error
         return self._result()
 
     def write(self, path: str) -> None:

@@ -1,10 +1,26 @@
-"""The text the commands print: the summary of a solve, the violations, and tables."""
+"""What the commands print and write: the summary of a solve, the violations, tables, error
+messages, and the files the commands are asked to write."""
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
-from satedge_workflow_scheduler.application import Result
+from satedge_workflow_scheduler.application import (
+    ApplicationError,
+    FileAccessError,
+    InfeasibleError,
+    InternalError,
+    InvalidInputError,
+    Result,
+    SolveFailedError,
+    SolverUnavailableError,
+)
 from satedge_workflow_scheduler.domain.requests import Priority
 from satedge_workflow_scheduler.domain.solution import Solution
+from satedge_workflow_scheduler.interface.cli.errors import (
+    CliError,
+    OutputFileError,
+    UsageError,
+)
 from satedge_workflow_scheduler.scheduling.feasibility import Violation
 
 
@@ -53,6 +69,56 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
         for line in cells
     ]
     return "\n".join([header, *body])
+
+
+def error(found: ApplicationError | CliError) -> str:
+    """The message of an error: what kind of problem it is, then what the error says.
+
+    For an infeasible instance, one more line per request that causes it.
+    """
+    lines = [f"errore: {_kind(found)}: {found}"]
+    if isinstance(found, InfeasibleError):
+        lines += [f"  {request}: {reason}" for request, reason in found.reasons.items()]
+    return "\n".join(lines)
+
+
+def write_file(path: Path, text: str) -> None:
+    """Write ``text`` to the file at ``path``, creating its folder; the newlines are kept as
+    they are.
+
+    Raises:
+        OutputFileError: If the folder cannot be created or the file cannot be written.
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="")
+    except OSError as cause:
+        raise OutputFileError(
+            f"impossibile scrivere {path}: {cause.strerror or cause}"
+        ) from cause
+
+
+def _kind(found: ApplicationError | CliError) -> str:
+    """What kind of problem the error is, in words that suggest the remedy."""
+    match found:
+        case FileAccessError():
+            return "file non accessibile"
+        case InvalidInputError():
+            return "dati non validi"
+        case InfeasibleError():
+            return "l'istanza non ha soluzione"
+        case SolverUnavailableError():
+            return "solutore non disponibile"
+        case SolveFailedError():
+            return "soluzione non trovata"
+        case InternalError():
+            return "errore interno, da segnalare"
+        case UsageError():
+            return "opzioni non valide"
+        case OutputFileError():
+            return "file di output non scrivibile"
+        case _:
+            return "errore"
 
 
 def _by_priority(result: Result, priority: Priority, label: str) -> str:

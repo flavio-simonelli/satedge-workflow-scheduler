@@ -4,17 +4,13 @@ import argparse
 import sys
 from pathlib import Path
 
+from satedge_workflow_scheduler import application
 from satedge_workflow_scheduler.interface.cli import output
 from satedge_workflow_scheduler.interface.cli.options import (
     Subparsers,
     add_instance_arguments,
     load_instance_from,
 )
-from satedge_workflow_scheduler.io.documents import ResultDoc
-from satedge_workflow_scheduler.io.reading import read_document
-from satedge_workflow_scheduler.io.results import solution_from_document
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import check
 
 
 def register(subparsers: Subparsers) -> None:
@@ -26,9 +22,7 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace) -> int:
     instance = load_instance_from(args)
-    document = read_document(args.result, ResultDoc)
-    solution = solution_from_document(document)
-    found = check(instance, solution, DeadlineMode(document.deadline))
+    found = application.check_result(instance, args.result)
     if found:
         print(output.violations(found), file=sys.stderr)
         return 1

@@ -35,6 +35,7 @@ from satedge_workflow_scheduler.io.documents import (
     WindowDoc,
 )
 from satedge_workflow_scheduler.io.errors import DocumentError
+from satedge_workflow_scheduler.io.textfile import write_text
 
 
 def instance_document(instance: ProblemInstance) -> InstanceDoc:
@@ -180,7 +181,5 @@ def _plan_release(instance: ProblemInstance) -> dict[str, float | None]:
 
 
 def _write_yaml(path: str | Path, data: object) -> None:
-    file = Path(path)
-    file.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
-    file.write_text(text, encoding="utf-8")
+    write_text(Path(path), text)

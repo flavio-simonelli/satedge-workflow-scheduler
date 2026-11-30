@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import io
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -14,7 +15,6 @@ from satedge_workflow_scheduler.interface.cli.options import (
     add_instance_arguments,
     load_instance_from,
 )
-from satedge_workflow_scheduler.io.files import load_solver_config
 
 type Row = dict[str, object]
 
@@ -50,7 +50,7 @@ def _load_solvers(paths: Sequence[Path]) -> dict[str, application.SolverConfig]:
         label = path.stem
         if label in configs:
             raise UsageError(f"due solutori hanno lo stesso nome: {label}")
-        configs[label] = load_solver_config(path)
+        configs[label] = application.load_solver_config(path)
     return configs
 
 
@@ -77,16 +77,25 @@ def _row(label: str, result: application.Result) -> Row:
 
 
 def _write(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
-    """Write the rows as CSV, or as JSON if the file name does not end in ``.csv``."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Write the rows as CSV, or as JSON if the file name does not end in ``.csv``.
+
+    Raises:
+        OutputFileError: If the file cannot be written.
+    """
     if path.suffix.lower() == ".csv":
-        with path.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else [])
-            writer.writeheader()
-            writer.writerows(rows)
+        output.write_file(path, _csv(rows))
     else:
-        text = json.dumps(list(rows), indent=2, ensure_ascii=False) + "\n"
-        path.write_text(text, encoding="utf-8")
+        output.write_file(
+            path, json.dumps(list(rows), indent=2, ensure_ascii=False) + "\n"
+        )
+
+
+def _csv(rows: Sequence[Mapping[str, object]]) -> str:
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=list(rows[0]) if rows else [])
+    writer.writeheader()
+    writer.writerows(rows)
+    return buffer.getvalue()
 
 
 def _round(value: float | None) -> float | None:

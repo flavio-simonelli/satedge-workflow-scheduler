@@ -8,27 +8,9 @@ import argparse
 import json
 from pathlib import Path
 
-from pydantic import BaseModel
-
+from satedge_workflow_scheduler import application
+from satedge_workflow_scheduler.interface.cli import output
 from satedge_workflow_scheduler.interface.cli.options import Subparsers
-from satedge_workflow_scheduler.io.documents import (
-    ContactPlanDoc,
-    InstanceDoc,
-    OnlineDoc,
-    ResultDoc,
-    SolverDoc,
-)
-
-SCHEMAS: dict[str, type[BaseModel]] = {
-    "instance": InstanceDoc,
-    "contact_plan": ContactPlanDoc,
-    "online": OnlineDoc,
-    "solver": SolverDoc,
-    "result": ResultDoc,
-}
-"""The documents whose schema is written, by file name."""
-
-_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
 def register(subparsers: Subparsers) -> None:
@@ -45,15 +27,8 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace) -> int:
     directory: Path = args.output_dir
-    directory.mkdir(parents=True, exist_ok=True)
-    for name, model in SCHEMAS.items():
+    for name, schema in application.json_schemas().items():
         file = directory / f"{name}.schema.json"
-        file.write_text(_schema_text(model), encoding="utf-8")
+        output.write_file(file, json.dumps(schema, indent=2, ensure_ascii=False) + "\n")
         print(file)
     return 0
-
-
-def _schema_text(model: type[BaseModel]) -> str:
-    schema = model.model_json_schema()
-    schema["$schema"] = _DIALECT
-    return json.dumps(schema, indent=2, ensure_ascii=False) + "\n"

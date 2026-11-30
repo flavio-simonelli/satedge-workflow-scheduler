@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from satedge_workflow_scheduler.analysis import SolutionMetrics
+from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Solution
 from satedge_workflow_scheduler.io.results import write_result
@@ -45,6 +46,11 @@ class Result:
         return self.run.statistics
 
 
+@translate_errors
 def save_result(result: Result, path: str | Path) -> None:
-    """Write ``result`` as a JSON file at ``path``, creating its folder."""
+    """Write ``result`` as a JSON file at ``path``, creating its folder.
+
+    Raises:
+        FileAccessError: If the file cannot be written.
+    """
     write_result(path, result.instance, result.run, result.deadline)

@@ -8,6 +8,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from satedge_workflow_scheduler.io.errors import DocumentError
+from satedge_workflow_scheduler.io.textfile import read_text
 
 
 def read_document[Doc: BaseModel](path: Path, model: type[Doc]) -> Doc:
@@ -16,10 +17,7 @@ def read_document[Doc: BaseModel](path: Path, model: type[Doc]) -> Doc:
     Raises:
         DocumentError: If the file cannot be read or parsed, or does not match ``model``.
     """
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise DocumentError(f"cannot read {path}: {error.strerror}") from error
+    text = read_text(path)
     try:
         raw = yaml.safe_load(text)
     except yaml.YAMLError as error:
@@ -27,10 +25,10 @@ def read_document[Doc: BaseModel](path: Path, model: type[Doc]) -> Doc:
     try:
         return model.model_validate(raw)
     except ValidationError as error:
-        raise DocumentError(_describe(path, error)) from error
+        raise DocumentError(describe_validation_error(path, error)) from error
 
 
-def _describe(path: Path, error: ValidationError) -> str:
+def describe_validation_error(path: Path, error: ValidationError) -> str:
     """One line per problem, with the path of the field, such as ``requests[0].tasks``."""
     lines = []
     for problem in error.errors():

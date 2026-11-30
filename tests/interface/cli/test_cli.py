@@ -182,3 +182,19 @@ def test_wrong_arguments_exit_with_two(capsys: pytest.CaptureFixture[str]) -> No
     with pytest.raises(SystemExit) as exit_info:
         main(["solve"])
     assert exit_info.value.code == 2
+
+
+def test_an_error_message_says_what_kind_of_problem_it_is(
+    files: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["solve", str(files / "absent.yaml"), "--method", "sequential"])
+    assert code == 1
+    assert capsys.readouterr().err.startswith("errore: file non accessibile: ")
+
+
+def test_an_unwritable_output_is_reported_not_raised(
+    files: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["schema", "-o", str(files / "instance.yaml" / "schemas")])
+    assert code == 1
+    assert "file di output non scrivibile" in capsys.readouterr().err

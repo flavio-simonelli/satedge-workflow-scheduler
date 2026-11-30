@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from satedge_workflow_scheduler.common.errors import TimeWindowError
 from satedge_workflow_scheduler.common.intervals import (
     BusyTimeline,
     TimeWindow,
@@ -10,7 +11,7 @@ from satedge_workflow_scheduler.common.intervals import (
 
 
 def test_window_end_before_start_is_rejected() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(TimeWindowError):
         TimeWindow(5.0, 4.0)
 
 
@@ -21,7 +22,7 @@ def test_constructor_accepts_sorted_disjoint_windows() -> None:
 
 def test_constructor_rejects_unsorted_windows() -> None:
     unsorted = [TimeWindow(10.0, 12.0), TimeWindow(0.0, 5.0)]
-    with pytest.raises(ValueError):
+    with pytest.raises(TimeWindowError):
         WindowSet(unsorted)
 
 
@@ -29,9 +30,9 @@ def test_constructor_rejects_overlapping_or_touching_windows() -> None:
     # windows of availability come from the instance: they are never fused
     overlapping = [TimeWindow(0.0, 6.0), TimeWindow(5.0, 9.0)]
     touching = [TimeWindow(0.0, 5.0), TimeWindow(5.0, 9.0)]
-    with pytest.raises(ValueError):
+    with pytest.raises(TimeWindowError):
         WindowSet(overlapping)
-    with pytest.raises(ValueError):
+    with pytest.raises(TimeWindowError):
         WindowSet(touching)
 
 

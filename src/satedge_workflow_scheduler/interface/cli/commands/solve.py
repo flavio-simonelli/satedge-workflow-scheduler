@@ -16,7 +16,6 @@ from satedge_workflow_scheduler.interface.cli.options import (
     add_instance_arguments,
     load_instance_from,
 )
-from satedge_workflow_scheduler.io.files import load_solver_config
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.backends.ports import SolveParams
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
@@ -92,7 +91,7 @@ def solver_config(args: argparse.Namespace) -> application.SolverConfig | None:
     Raises:
         UsageError: If MILP options are given for the sequential method.
     """
-    base = None if args.solver is None else load_solver_config(args.solver)
+    base = None if args.solver is None else application.load_solver_config(args.solver)
     method = args.method or _method_of(base)
     if method is None:
         return _milp(args, None) if _any_option_given(args) else None

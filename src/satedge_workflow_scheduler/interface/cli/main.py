@@ -5,19 +5,26 @@ import sys
 from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError, version
 
-from satedge_workflow_scheduler.common.errors import SchedulerError
+from satedge_workflow_scheduler.application import ApplicationError
+from satedge_workflow_scheduler.interface.cli import output
 from satedge_workflow_scheduler.interface.cli.commands import COMMANDS
+from satedge_workflow_scheduler.interface.cli.errors import CliError
 
 _PROGRAM = "satedge-workflow-scheduler"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line. Returns the exit code."""
+    """Run the command line. Returns the exit code.
+
+    An expected error, of the scheduler or of the command line, is printed as one message and
+    gives exit code 1. Any other exception is a bug and is not caught, so that its traceback is
+    shown.
+    """
     args = build_parser().parse_args(argv)
     try:
         return int(args.handler(args))
-    except SchedulerError as error:
-        print(f"errore: {error}", file=sys.stderr)
+    except (ApplicationError, CliError) as error:
+        print(output.error(error), file=sys.stderr)
         return 1
 
 

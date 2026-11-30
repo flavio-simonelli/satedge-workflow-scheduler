@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from satedge_workflow_scheduler.analysis import SolutionMetrics, analyze
+from satedge_workflow_scheduler.common.errors import SchedulerError
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import (
     ObjectiveValue,
@@ -27,6 +28,8 @@ from satedge_workflow_scheduler.io.documents import (
     ViolationDoc,
 )
 from satedge_workflow_scheduler.io.errors import DocumentError
+from satedge_workflow_scheduler.io.reading import describe_validation_error
+from satedge_workflow_scheduler.io.textfile import read_text, write_text
 from satedge_workflow_scheduler.io.translate.schedule import schedule_from_documents
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.run import SolverRun
@@ -120,29 +123,41 @@ def result_document(
 def write_result(
     path: str | Path, instance: ProblemInstance, run: SolverRun, mode: DeadlineMode
 ) -> None:
-    """Write the result of ``run`` to the JSON file at ``path``, creating its folder."""
-    file = Path(path)
-    file.parent.mkdir(parents=True, exist_ok=True)
+    """Write the result of ``run`` to the JSON file at ``path``, creating its folder.
+
+    Raises:
+        DocumentError: If the file cannot be written.
+    """
     document = result_document(instance, run, mode)
-    file.write_text(document.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    write_text(Path(path), document.model_dump_json(indent=2) + "\n")
 
 
 def read_result(path: str | Path) -> Solution:
     """The solution stored in the JSON file at ``path``.
 
     Raises:
-        DocumentError: If the file cannot be read or does not match the result format.
+        DocumentError: If the file cannot be read, does not match the result format, or
+            describes a solution that the domain rejects.
+    """
+    return load_result(path)[0]
+
+
+def load_result(path: str | Path) -> tuple[Solution, DeadlineMode]:
+    """The solution stored in the JSON file at ``path``, and the deadline mode it was found with.
+
+    Raises:
+        DocumentError: As :func:`read_result`.
     """
     file = Path(path)
-    try:
-        text = file.read_text(encoding="utf-8")
-    except OSError as error:
-        raise DocumentError(f"cannot read {file}: {error.strerror}") from error
+    text = read_text(file)
     try:
         document = ResultDoc.model_validate_json(text)
     except ValidationError as error:
-        raise DocumentError(f"{file}: {error.errors()[0]['msg']}") from error
-    return solution_from_document(document)
+        raise DocumentError(describe_validation_error(file, error)) from error
+    try:
+        return solution_from_document(document), DeadlineMode(document.deadline)
+    except (SchedulerError, ValueError) as error:
+        raise DocumentError(f"{file}: {error}") from error
 
 
 def solution_from_document(document: ResultDoc) -> Solution:

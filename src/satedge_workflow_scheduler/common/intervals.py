@@ -13,6 +13,8 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
+from satedge_workflow_scheduler.common.errors import TimeWindowError
+
 TIME_TOLERANCE = 1e-9
 """Tolerance in seconds for comparisons between instants, to absorb floating point rounding."""
 
@@ -30,13 +32,13 @@ class TimeWindow:
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.start) and math.isfinite(self.end)):
-            raise ValueError(
+            raise TimeWindowError(
                 f"time window bounds must be finite, got [{self.start}, {self.end}]"
             )
         if self.start < 0:
-            raise ValueError(f"time window must start at t >= 0, got {self.start}")
+            raise TimeWindowError(f"time window must start at t >= 0, got {self.start}")
         if self.start >= self.end:
-            raise ValueError(
+            raise TimeWindowError(
                 f"time window must have start < end, got [{self.start}, {self.end}]"
             )
 
@@ -69,7 +71,7 @@ class WindowSet:
     """Windows of availability of a resource: an activity must lie inside one of them.
 
     The windows are given by the instance, sorted and pairwise disjoint: the constructor
-    raises ``ValueError`` otherwise. Two windows that only touch are not disjoint.
+    raises :class:`TimeWindowError` otherwise. Two windows that only touch are not disjoint.
     """
 
     __slots__ = ("_windows",)
@@ -78,7 +80,7 @@ class WindowSet:
         items = tuple(windows)
         for previous, current in itertools.pairwise(items):
             if previous.end >= current.start:
-                raise ValueError(
+                raise TimeWindowError(
                     "windows must be sorted and disjoint: "
                     f"[{previous.start}, {previous.end}] then "
                     f"[{current.start}, {current.end}]"
