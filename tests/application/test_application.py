@@ -15,16 +15,16 @@ from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 
 
-def test_solving_with_the_heuristic_gives_the_solution_metrics_and_statistics() -> None:
+def test_solving_with_the_heuristic_gives_the_solution_statistics_and_check() -> None:
     instance = sample_instance()
     result = scheduler.solve(instance, SequentialConfig())
 
     assert result.solution.status is SolveStatus.FEASIBLE
     assert result.statistics.method == "sequential"
-    assert [r.request_id for r in result.metrics.requests] == [
+    assert {o.request_id for o in result.solution.outcomes} == {
         r.id for r in instance.requests
-    ]
-    assert result.metrics.violations == ()
+    }
+    assert result.violations == ()
 
 
 def test_the_saved_result_reads_back_as_the_same_solution(tmp_path: Path) -> None:
@@ -69,4 +69,4 @@ def test_the_milp_solves_the_sample_to_optimality_with_gurobi() -> None:
 
     assert result.solution.status is SolveStatus.OPTIMAL
     assert result.statistics.method == "milp"
-    assert result.metrics.violations == ()
+    assert result.violations == ()

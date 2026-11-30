@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from satedge_workflow_scheduler.analysis import analyze
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import (
     Result,
@@ -13,6 +12,7 @@ from satedge_workflow_scheduler.application.result import (
 )
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.io.files import load_instance, load_solver_config
+from satedge_workflow_scheduler.scheduling.feasibility import check
 from satedge_workflow_scheduler.solvers.milp.backends.gurobi import GurobiBackend
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.milp.solver import MilpSolver
@@ -56,8 +56,8 @@ def solve(
         run = SequentialSolver(chosen).run(instance)
     else:
         run = MilpSolver(chosen, backend or DEFAULT_BACKEND).run(instance)
-    metrics = analyze(instance, run.solution, chosen.deadline)
-    return Result(instance, run, metrics, chosen.deadline)
+    violations = check(instance, run.solution, chosen.deadline)
+    return Result(instance, run, chosen.deadline, violations)
 
 
 @translate_errors

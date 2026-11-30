@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from satedge_workflow_scheduler.analysis import SolutionMetrics, analyze
 from satedge_workflow_scheduler.common.errors import SchedulerError
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import (
@@ -16,11 +16,8 @@ from satedge_workflow_scheduler.domain.solution import (
     SolveStatus,
 )
 from satedge_workflow_scheduler.io.documents import (
-    ArcResultDoc,
     ExecutionDoc,
-    HpcResultDoc,
     ObjectiveDoc,
-    PlmmResultDoc,
     RequestResultDoc,
     ResultDoc,
     StatisticsDoc,
@@ -32,17 +29,21 @@ from satedge_workflow_scheduler.io.reading import describe_validation_error
 from satedge_workflow_scheduler.io.textfile import read_text, write_text
 from satedge_workflow_scheduler.io.translate.schedule import schedule_from_documents
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.scheduling.feasibility import Violation
 from satedge_workflow_scheduler.solvers.run import SolverRun
 
 GENERATOR = "satedge-workflow-scheduler"
 
 
 def result_document(
-    instance: ProblemInstance, run: SolverRun, mode: DeadlineMode
+    instance: ProblemInstance,
+    run: SolverRun,
+    mode: DeadlineMode,
+    violations: Iterable[Violation],
 ) -> ResultDoc:
-    """The document of ``run``, the solve of ``instance`` under the deadline ``mode``."""
+    """The document of ``run``, the solve of ``instance`` under the deadline ``mode``, with the
+    ``violations`` found by checking its plan."""
     solution = run.solution
-    metrics = analyze(instance, solution, mode)
     stats = run.statistics
     return ResultDoc(
         instance=instance.name,
@@ -60,7 +61,7 @@ def result_document(
             binary_variables=stats.binary_variables,
             constraints=stats.constraints,
         ),
-        requests=_requests(metrics),
+        requests=_requests(solution.outcomes),
         executions=[
             ExecutionDoc(
                 request=e.request_id,
@@ -82,53 +83,30 @@ def result_document(
             )
             for t in solution.schedule.transfers
         ],
-        plmm=[
-            PlmmResultDoc(
-                satellite=p.satellite,
-                capacity_gb=p.capacity,
-                peak_gb=p.peak,
-                peak_time_s=p.peak_time,
-            )
-            for p in metrics.plmm
-        ],
-        hpc=[
-            HpcResultDoc(
-                satellite=h.satellite,
-                available_s=h.available,
-                busy_s=h.busy,
-                utilisation=h.utilisation,
-            )
-            for h in metrics.hpc
-        ],
-        arcs=[
-            ArcResultDoc(
-                source=a.source,
-                target=a.target,
-                busy_s=a.busy,
-                volume_gb=a.volume,
-            )
-            for a in metrics.arcs
-        ],
         violations=[
             ViolationDoc(
                 constraint=v.constraint.value,
                 request=v.request_id,
                 message=v.message,
             )
-            for v in metrics.violations
+            for v in violations
         ],
     )
 
 
 def write_result(
-    path: str | Path, instance: ProblemInstance, run: SolverRun, mode: DeadlineMode
+    path: str | Path,
+    instance: ProblemInstance,
+    run: SolverRun,
+    mode: DeadlineMode,
+    violations: Iterable[Violation],
 ) -> None:
     """Write the result of ``run`` to the JSON file at ``path``, creating its folder.
 
     Raises:
         DocumentError: If the file cannot be written.
     """
-    document = result_document(instance, run, mode)
+    document = result_document(instance, run, mode, violations)
     write_text(Path(path), document.model_dump_json(indent=2) + "\n")
 
 
@@ -191,19 +169,13 @@ def _objective(value: ObjectiveValue | None) -> ObjectiveDoc | None:
     return ObjectiveDoc(primary=value.primary, response=value.response)
 
 
-def _requests(metrics: SolutionMetrics) -> list[RequestResultDoc]:
+def _requests(outcomes: Iterable[RequestOutcome]) -> list[RequestResultDoc]:
     return [
         RequestResultDoc(
-            id=r.request_id,
-            priority=r.priority,
-            committed=r.committed,
-            accepted=r.accepted,
-            rejection_reason=r.rejection_reason,
-            release_s=r.release,
-            limit_s=r.limit,
-            delivery_s=r.delivery,
-            response_s=r.response,
-            tardiness_s=r.tardiness,
+            id=o.request_id,
+            accepted=o.accepted,
+            delivery_s=o.delivery_time,
+            rejection_reason=o.rejection_reason,
         )
-        for r in metrics.requests
+        for o in outcomes
     ]

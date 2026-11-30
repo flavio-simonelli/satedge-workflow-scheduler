@@ -64,8 +64,6 @@ def _row(label: str, figures: application.Summary) -> Row:
         "stato": figures.status,
         "accettate": figures.accepted,
         "rifiutate": figures.rejected,
-        "ritardo_totale_s": round(figures.total_tardiness_s, 3),
-        "risposta_media_s": _round(figures.mean_response_s),
         "obiettivo": _round(figures.objective),
         "tempo_solver_s": _round(figures.solver_time_s),
         "tempo_totale_s": _round(figures.wall_time_s),

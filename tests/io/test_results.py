@@ -20,12 +20,12 @@ def _run() -> SolverRun:
     return SequentialSolver(SequentialConfig()).run(sample_instance())
 
 
-def test_the_file_holds_the_schedule_the_outcomes_and_the_metrics(
+def test_the_file_holds_the_schedule_the_outcomes_and_the_violations(
     tmp_path: Path,
 ) -> None:
     run = _run()
     file = tmp_path / "out" / "result.json"
-    write_result(file, sample_instance(), run, DeadlineMode.HARD)
+    write_result(file, sample_instance(), run, DeadlineMode.HARD, ())
 
     data = json.loads(file.read_text(encoding="utf-8"))
     assert data["status"] == "feasible"
@@ -34,16 +34,14 @@ def test_the_file_holds_the_schedule_the_outcomes_and_the_metrics(
     assert len(data["requests"]) == len(sample_instance().requests)
     assert len(data["executions"]) == len(run.solution.schedule.executions)
     assert len(data["transfers"]) == len(run.solution.schedule.transfers)
-    assert data["plmm"]
-    assert data["hpc"]
-    assert data["arcs"]
     assert data["violations"] == []
+    assert not {"plmm", "hpc", "arcs"} & data.keys()
 
 
 def test_reading_the_file_gives_back_the_same_solution(tmp_path: Path) -> None:
     run = _run()
     file = tmp_path / "result.json"
-    write_result(file, sample_instance(), run, DeadlineMode.HARD)
+    write_result(file, sample_instance(), run, DeadlineMode.HARD, ())
 
     back = read_result(file)
     assert back.status is run.solution.status
@@ -67,7 +65,7 @@ def test_a_rejected_request_keeps_its_reason_through_the_file(tmp_path: Path) ->
     impossible = dataclasses.replace(instance, requests=endless)
     run = SequentialSolver(SequentialConfig()).run(impossible)
     file = tmp_path / "result.json"
-    write_result(file, impossible, run, DeadlineMode.HARD)
+    write_result(file, impossible, run, DeadlineMode.HARD, ())
 
     back = read_result(file)
     outcome = next(o for o in back.outcomes if o.request_id == "r1")

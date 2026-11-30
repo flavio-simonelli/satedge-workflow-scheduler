@@ -4,24 +4,17 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from satedge_workflow_scheduler.domain.requests import Priority
 from satedge_workflow_scheduler.io.documents.base import SCHEMA_VERSION, Document
 from satedge_workflow_scheduler.io.documents.schedule import ExecutionDoc, TransferDoc
 
 
 class RequestResultDoc(Document):
-    """Outcome and timing of one request."""
+    """Outcome of one request: its delivery if accepted, why it was rejected otherwise."""
 
     id: str
-    priority: Priority
-    committed: bool
     accepted: bool
-    rejection_reason: str | None = None
-    release_s: float
-    limit_s: float
     delivery_s: float | None = None
-    response_s: float | None = None
-    tardiness_s: float | None = None
+    rejection_reason: str | None = None
 
 
 class ObjectiveDoc(Document):
@@ -45,33 +38,6 @@ class StatisticsDoc(Document):
     constraints: int | None = None
 
 
-class PlmmResultDoc(Document):
-    """Peak memory load of the PLMM of a satellite."""
-
-    satellite: str
-    capacity_gb: float
-    peak_gb: float
-    peak_time_s: float | None = None
-
-
-class HpcResultDoc(Document):
-    """Use of the computing windows of a satellite."""
-
-    satellite: str
-    available_s: float
-    busy_s: float
-    utilisation: float
-
-
-class ArcResultDoc(Document):
-    """Use of an arc of the network."""
-
-    source: str
-    target: str
-    busy_s: float
-    volume_gb: float
-
-
 class ViolationDoc(Document):
     """A rule that the solution breaks."""
 
@@ -83,8 +49,8 @@ class ViolationDoc(Document):
 class ResultDoc(Document):
     """The result of one solve, as written to the JSON file.
 
-    The schedule and the outcomes are enough to rebuild the solution; the metrics are derived
-    from them and are written for the reader of the file.
+    The schedule and the outcomes are enough to rebuild the solution; the violations are the
+    check of the plan against the model, empty if it is valid.
     """
 
     schema_version: str = SCHEMA_VERSION
@@ -96,7 +62,4 @@ class ResultDoc(Document):
     requests: list[RequestResultDoc] = Field(default_factory=list)
     executions: list[ExecutionDoc] = Field(default_factory=list)
     transfers: list[TransferDoc] = Field(default_factory=list)
-    plmm: list[PlmmResultDoc] = Field(default_factory=list)
-    hpc: list[HpcResultDoc] = Field(default_factory=list)
-    arcs: list[ArcResultDoc] = Field(default_factory=list)
     violations: list[ViolationDoc] = Field(default_factory=list)

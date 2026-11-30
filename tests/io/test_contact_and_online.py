@@ -124,7 +124,9 @@ def test_the_committed_calendar_comes_from_a_saved_result_and_its_filter(
 ) -> None:
     instance = load_instance(_write(tmp_path, "instance.yaml", OPEN))
     run: SolverRun = SequentialSolver(SequentialConfig()).run(instance)
-    write_result(tmp_path / "results" / "epoch1.json", instance, run, DeadlineMode.HARD)
+    write_result(
+        tmp_path / "results" / "epoch1.json", instance, run, DeadlineMode.HARD, ()
+    )
     assert ResultDoc.model_validate_json(
         (tmp_path / "results" / "epoch1.json").read_text(encoding="utf-8")
     )

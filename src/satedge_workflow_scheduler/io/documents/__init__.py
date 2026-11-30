@@ -16,10 +16,7 @@ from satedge_workflow_scheduler.io.documents.instance import (
 )
 from satedge_workflow_scheduler.io.documents.online import CommittedDoc, OnlineDoc
 from satedge_workflow_scheduler.io.documents.result import (
-    ArcResultDoc,
-    HpcResultDoc,
     ObjectiveDoc,
-    PlmmResultDoc,
     RequestResultDoc,
     ResultDoc,
     StatisticsDoc,
@@ -47,13 +44,11 @@ from satedge_workflow_scheduler.io.documents.topology import (
 
 __all__ = [
     "SCHEMA_VERSION",
-    "ArcResultDoc",
     "CommittedDoc",
     "ContactLinkDoc",
     "ContactPlanDoc",
     "ExecutionDoc",
     "ExplicitTopologyDoc",
-    "HpcResultDoc",
     "InstanceDoc",
     "LimitsDoc",
     "LinkDoc",
@@ -63,7 +58,6 @@ __all__ = [
     "OnlineDoc",
     "PeriodicHpcDoc",
     "PlaneDoc",
-    "PlmmResultDoc",
     "PriorityClassDoc",
     "RequestDoc",
     "RequestResultDoc",

@@ -5,12 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from satedge_workflow_scheduler.analysis import SolutionMetrics
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Solution
 from satedge_workflow_scheduler.io.results import write_result
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.scheduling.feasibility import Violation
 from satedge_workflow_scheduler.solvers.milp.config import MilpConfig
 from satedge_workflow_scheduler.solvers.run import SolverRun, SolveStatistics
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -21,19 +21,19 @@ type SolverConfig = MilpConfig | SequentialConfig
 
 @dataclass(frozen=True)
 class Result:
-    """The outcome of one solve, with its statistics and its metrics.
+    """The outcome of one solve, with its statistics and the check of its plan.
 
     Attributes:
         instance: The instance that was solved.
         run: The solution and the statistics of the solve.
-        metrics: The indicators of the solution, from :func:`analyze`.
         deadline: The deadline mode the solve used.
+        violations: The constraints of the model that the plan breaks; empty if it is valid.
     """
 
     instance: ProblemInstance
     run: SolverRun
-    metrics: SolutionMetrics
     deadline: DeadlineMode
+    violations: tuple[Violation, ...]
 
     @property
     def solution(self) -> Solution:
@@ -53,4 +53,4 @@ def save_result(result: Result, path: str | Path) -> None:
     Raises:
         FileAccessError: If the file cannot be written.
     """
-    write_result(path, result.instance, result.run, result.deadline)
+    write_result(path, result.instance, result.run, result.deadline, result.violations)

@@ -30,8 +30,6 @@ def summary(figures: Summary) -> str:
         f"Richieste accettate: {figures.accepted} su {figures.requests}",
         f"  urgenti: {figures.urgent_accepted} su {figures.urgent}",
         f"  non urgenti: {figures.non_urgent_accepted} su {figures.non_urgent}",
-        f"Ritardo totale: {figures.total_tardiness_s:.1f} s",
-        f"Tempo di risposta medio: {_seconds(figures.mean_response_s)}",
         f"Obiettivo: {_objective(figures)}",
         f"Tempo del solver: {_seconds(figures.solver_time_s)}",
         f"Tempo totale: {_seconds(figures.wall_time_s)}",
