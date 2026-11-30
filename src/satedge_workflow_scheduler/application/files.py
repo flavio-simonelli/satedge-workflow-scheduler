@@ -11,6 +11,8 @@ import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.mapping import (
     deadline_from_document,
@@ -28,12 +30,15 @@ from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.solution import Schedule, Solution
 from satedge_workflow_scheduler.io import (
+    JSON,
+    YAML,
+    Codec,
     DocumentError,
     apply_contact_plan,
+    codec_for,
     explicit_document,
     read_document,
-    read_json_document,
-    write_yaml_document,
+    write_document,
 )
 from satedge_workflow_scheduler.io.documents import (
     ContactPlanDoc,
@@ -52,7 +57,7 @@ def load_instance(
     contact_plan: str | Path | None = None,
     online: str | Path | None = None,
 ) -> ProblemInstance:
-    """The instance described by the YAML file at ``path``.
+    """The instance described by the file at ``path``, in the format of its extension, YAML by default.
 
     ``contact_plan`` gives the visibility windows of the windowed links, and ``online`` the state
     of a planning epoch: the plan release of the satellites it lists, and the committed calendar.
@@ -64,13 +69,13 @@ def load_instance(
             the message names the file and the field.
     """
     file = Path(path)
-    doc = read_document(file, InstanceDoc)
+    doc = _read(file, InstanceDoc, YAML)
     if not doc.name:
         doc = doc.model_copy(update={"name": file.stem})
     plan = (
         None
         if contact_plan is None
-        else read_document(Path(contact_plan), ContactPlanDoc)
+        else _read(Path(contact_plan), ContactPlanDoc, YAML)
     )
     state = None if online is None else load_online_state(online)
 
@@ -102,7 +107,7 @@ def load_online_state(path: str | Path) -> tuple[dict[NodeId, float], Schedule]:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
     file = Path(path)
-    doc = read_document(file, OnlineDoc)
+    doc = _read(file, OnlineDoc, YAML)
     committed = doc.committed
     stored = (
         None
@@ -126,19 +131,19 @@ def load_online_state(path: str | Path) -> tuple[dict[NodeId, float], Schedule]:
 
 @translate_errors
 def load_solver_config(path: str | Path) -> SolverConfig:
-    """The solver configuration described by the YAML file at ``path``.
+    """The solver configuration described by the file at ``path``, in the format of its extension, YAML by default.
 
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
     file = Path(path)
-    doc = read_document(file, SolverDoc)
+    doc = _read(file, SolverDoc, YAML)
     return _naming(file, lambda: solver_config_from_document(doc))
 
 
 @translate_errors
 def read_result(path: str | Path) -> Solution:
-    """The solution stored in the JSON result file at ``path``.
+    """The solution stored in the result file at ``path``, in the format of its extension, JSON by default.
 
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
@@ -148,14 +153,14 @@ def read_result(path: str | Path) -> Solution:
 
 @translate_errors
 def load_result(path: str | Path) -> tuple[Solution, DeadlineMode]:
-    """The solution stored in the JSON result file at ``path``, and the deadline mode it was
-    found with.
+    """The solution stored in the result file at ``path``, in the format of its extension, JSON by default, and the deadline mode
+    it was found with.
 
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
     file = Path(path)
-    doc = read_json_document(file, ResultDoc)
+    doc = _read(file, ResultDoc, JSON)
     return _naming(
         file, lambda: (solution_from_document(doc), deadline_from_document(doc))
     )
@@ -163,7 +168,7 @@ def load_result(path: str | Path) -> tuple[Solution, DeadlineMode]:
 
 @translate_errors
 def write_instance(path: str | Path, instance: ProblemInstance) -> None:
-    """Write ``instance`` as a YAML file at ``path``, creating its folder.
+    """Write ``instance`` as a file at ``path``, in the format of its extension, YAML by default, creating its folder.
 
     The instance is written explicit: its windows are written in full, so the file needs no
     contact plan to be read back.
@@ -172,17 +177,28 @@ def write_instance(path: str | Path, instance: ProblemInstance) -> None:
         FileAccessError: If the file cannot be written.
         InvalidInputError: If the instance cannot be described by the file format.
     """
-    write_yaml_document(Path(path), instance_document(instance))
+    _write(Path(path), instance_document(instance), YAML)
 
 
 @translate_errors
 def write_online_state(path: str | Path, instance: ProblemInstance) -> None:
-    """Write the epoch state of ``instance`` as a YAML file at ``path``, creating its folder.
+    """Write the epoch state of ``instance`` as a file at ``path``, in the format of its extension, YAML by default, creating its
+    folder.
 
     Raises:
         FileAccessError: If the file cannot be written.
     """
-    write_yaml_document(Path(path), online_document(instance))
+    _write(Path(path), online_document(instance), YAML)
+
+
+def _read[Doc: BaseModel](path: Path, model: type[Doc], default: Codec) -> Doc:
+    """The document at ``path``, in the format of its extension, or in ``default``."""
+    return read_document(path, model, codec_for(path, default))
+
+
+def _write(path: Path, document: BaseModel, default: Codec) -> None:
+    """Write ``document`` at ``path``, in the format of its extension, or in ``default``."""
+    write_document(path, document, codec_for(path, default))
 
 
 def _naming[T](file: Path, translate: Callable[[], T]) -> T:

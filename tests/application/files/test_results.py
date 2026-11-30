@@ -84,3 +84,14 @@ def test_a_file_that_is_not_a_result_is_a_document_error(tmp_path: Path) -> None
     file.write_text('{"instance": "x"}', encoding="utf-8")
     with pytest.raises(InvalidInputError):
         read_result(file)
+
+
+@pytest.mark.parametrize("name", ["result.yaml", "result.out"])
+def test_the_result_reads_back_in_the_format_of_its_name(
+    tmp_path: Path, name: str
+) -> None:
+    run = _run()
+    file = tmp_path / name
+    save_result(Result(sample_instance(), run, DeadlineMode.HARD, ()), file)
+
+    assert read_result(file).schedule == run.solution.schedule

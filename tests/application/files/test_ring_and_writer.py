@@ -176,3 +176,14 @@ def test_the_epoch_state_written_and_read_back_is_the_same(tmp_path: Path) -> No
 
     assert schedule == epoch.committed
     assert read_release["COM2"] == pytest.approx(40.0)
+
+
+def test_an_instance_written_as_json_is_read_back(tmp_path: Path) -> None:
+    original = load_instance(
+        _ring(tmp_path), contact_plan=_write(tmp_path, "c.yaml", CONTACT)
+    )
+    file = tmp_path / "epoch.json"
+    write_instance(file, original)
+
+    assert file.read_text(encoding="utf-8").startswith("{")
+    assert load_instance(file).requests == original.requests

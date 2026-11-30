@@ -10,14 +10,15 @@ from pathlib import Path
 import pytest
 
 from satedge_workflow_scheduler.io import (
+    JSON,
+    YAML,
     DocumentAccessError,
     DocumentError,
+    codec_for,
     explicit_document,
     explicit_topology,
     read_document,
-    read_json_document,
-    write_json_document,
-    write_yaml_document,
+    write_document,
 )
 from satedge_workflow_scheduler.io.documents import (
     ExplicitTopologyDoc,
@@ -66,11 +67,11 @@ def _write(tmp_path: Path, text: str, name: str = "instance.yaml") -> Path:
 
 
 def test_a_yaml_document_written_and_read_back_is_the_same(tmp_path: Path) -> None:
-    doc = read_document(_write(tmp_path, EXPLICIT), InstanceDoc)
+    doc = read_document(_write(tmp_path, EXPLICIT), InstanceDoc, YAML)
     file = tmp_path / "out" / "again.yaml"
-    write_yaml_document(file, doc)
+    write_document(file, doc, YAML)
 
-    assert read_document(file, InstanceDoc) == doc
+    assert read_document(file, InstanceDoc, YAML) == doc
 
 
 def test_a_json_document_written_and_read_back_is_the_same(tmp_path: Path) -> None:
@@ -81,26 +82,28 @@ def test_a_json_document_written_and_read_back_is_the_same(tmp_path: Path) -> No
         statistics=StatisticsDoc(method="sequential"),
     )
     file = tmp_path / "out" / "result.json"
-    write_json_document(file, doc)
+    write_document(file, doc, JSON)
 
-    assert read_json_document(file, ResultDoc) == doc
+    assert read_document(file, ResultDoc, JSON) == doc
 
 
 def test_a_file_that_is_not_json_is_a_document_error(tmp_path: Path) -> None:
     file = _write(tmp_path, "not json", "result.json")
-    with pytest.raises(DocumentError, match="result.json"):
-        read_json_document(file, ResultDoc)
+    with pytest.raises(DocumentError, match=r"result\.json: invalid JSON"):
+        read_document(file, ResultDoc, JSON)
 
 
 def test_a_missing_file_is_a_document_access_error(tmp_path: Path) -> None:
     with pytest.raises(DocumentAccessError, match="cannot read"):
-        read_document(tmp_path / "absent.yaml", InstanceDoc)
+        read_document(tmp_path / "absent.yaml", InstanceDoc, YAML)
 
 
 def test_the_explicit_document_has_every_deadline_and_the_horizon(
     tmp_path: Path,
 ) -> None:
-    doc = explicit_document(read_document(_write(tmp_path, EXPLICIT), InstanceDoc))
+    doc = explicit_document(
+        read_document(_write(tmp_path, EXPLICIT), InstanceDoc, YAML)
+    )
 
     deadlines = {r.id: r.deadline_s for r in doc.requests}
     assert deadlines == {"r1": 10 + 7200.0, "r2": 50.0}
@@ -108,7 +111,7 @@ def test_the_explicit_document_has_every_deadline_and_the_horizon(
 
 
 def test_a_ring_is_expanded_into_explicit_planes_and_links(tmp_path: Path) -> None:
-    doc = explicit_document(read_document(_write(tmp_path, RING), InstanceDoc))
+    doc = explicit_document(read_document(_write(tmp_path, RING), InstanceDoc, YAML))
 
     topology = explicit_topology(doc)
     assert isinstance(topology, ExplicitTopologyDoc)
@@ -117,13 +120,37 @@ def test_a_ring_is_expanded_into_explicit_planes_and_links(tmp_path: Path) -> No
 
 
 def test_a_ring_is_not_explicit_until_it_is_expanded(tmp_path: Path) -> None:
-    doc = read_document(_write(tmp_path, RING), InstanceDoc)
+    doc = read_document(_write(tmp_path, RING), InstanceDoc, YAML)
     with pytest.raises(DocumentError, match="not explicit"):
         explicit_topology(doc)
 
 
 def test_without_requests_the_horizon_is_required(tmp_path: Path) -> None:
     text = RING.replace("horizon_s: 300\n", "")
-    doc = read_document(_write(tmp_path, text), InstanceDoc)
+    doc = read_document(_write(tmp_path, text), InstanceDoc, YAML)
     with pytest.raises(DocumentError, match="horizon_s is required"):
         explicit_document(doc)
+
+
+def test_a_file_that_is_not_yaml_is_a_document_error(tmp_path: Path) -> None:
+    file = _write(tmp_path, "requests: [unclosed")
+    with pytest.raises(DocumentError, match=r"instance\.yaml: invalid YAML"):
+        read_document(file, InstanceDoc, YAML)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("a.yaml", YAML), ("a.YML", YAML), ("a.json", JSON), ("a.out", JSON), ("a", JSON)],
+)
+def test_the_codec_comes_from_the_extension_or_the_default(
+    name: str, expected: object
+) -> None:
+    assert codec_for(Path(name), default=JSON) is expected
+
+
+def test_a_yaml_document_reads_the_same_when_written_as_json(tmp_path: Path) -> None:
+    doc = read_document(_write(tmp_path, EXPLICIT), InstanceDoc, YAML)
+    file = tmp_path / "instance.json"
+    write_document(file, doc, JSON)
+
+    assert read_document(file, InstanceDoc, JSON) == doc

@@ -1,29 +1,26 @@
-"""Writing of documents as YAML and JSON files."""
+"""Writing of a document as a file, in any of the formats of :mod:`.codecs`."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
 from pydantic import BaseModel
 
-from satedge_workflow_scheduler.io.textfile import write_text
+from satedge_workflow_scheduler.io.codecs import Codec
+from satedge_workflow_scheduler.io.errors import DocumentAccessError
 
 
-def write_yaml_document(path: Path, document: BaseModel) -> None:
-    """Write ``document`` as a YAML file at ``path``, creating its folder.
-
-    Raises:
-        DocumentAccessError: If the folder cannot be created or the file cannot be written.
-    """
-    data = document.model_dump(mode="json")
-    write_text(path, yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-
-
-def write_json_document(path: Path, document: BaseModel) -> None:
-    """Write ``document`` as a JSON file at ``path``, creating its folder.
+def write_document(path: Path, document: BaseModel, codec: Codec) -> None:
+    """Write ``document`` at ``path`` in ``codec``, creating its folder.
 
     Raises:
         DocumentAccessError: If the folder cannot be created or the file cannot be written.
     """
-    write_text(path, document.model_dump_json(indent=2) + "\n")
+    text = codec.dumps(document.model_dump(mode="json"))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    except OSError as error:
+        raise DocumentAccessError(
+            f"cannot write {path}: {error.strerror or error}"
+        ) from error
