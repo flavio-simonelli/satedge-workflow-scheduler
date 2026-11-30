@@ -1,8 +1,14 @@
 """The data of the model: the sets and the parameters of the notation, read from an instance.
 
 :class:`ModelData` translates the instance into the notation of the document: the tasks and
-the data of all the requests, committed and new, the committed calendar, the arcs, the windows,
-the durations, the sizes, the costs and the a priori time bounds of the requests. It holds data
+the data of the new requests, the arcs, the windows, the durations, the sizes, the costs and the
+a priori time bounds of the requests.
+
+The committed requests are not in the model. What their calendar still has to do takes resources
+from the new requests: its executions and transmissions are taken out of the windows (the free
+windows of the instance), and its data are in the PLMMs as occupations of fixed interval
+(:attr:`ModelData.fixed_occupations`). The costs of the objective are those of all the requests,
+so that the model optimises the objective that the rules evaluate. It holds data
 only, and nothing about variables, constraints or solvers. The blocks read it, and never read the
 instance directly.
 
@@ -37,8 +43,8 @@ from satedge_workflow_scheduler.rules.objective import (
     response_epsilon,
     tardiness_weights,
 )
+from satedge_workflow_scheduler.rules.plmm_occupancy import plmm_intervals
 from satedge_workflow_scheduler.rules.screening import unrealizable_reason
-from satedge_workflow_scheduler.rules.windows import arc_windows
 from satedge_workflow_scheduler.solvers.milp.errors import ModelBuildError
 
 ArcId = int
@@ -67,42 +73,8 @@ class DataKey:
         return f"{self.request_id}#{self.data_index}"
 
 
-@dataclass(frozen=True)
-class CommittedExecution:
-    """The committed execution of a task: ``ŝ_i``, ``ŵ_i`` and ``t̂_i`` of the document.
-
-    Attributes:
-        satellite: The satellite that runs the task.
-        window: Position of the computing window that contains the execution.
-        start: The start of the execution.
-    """
-
-    satellite: NodeId
-    window: int
-    start: float
-
-
-@dataclass(frozen=True)
-class CommittedTransfer:
-    """The committed transmission of a data item on an arc: ``ξ̂_{a,e}`` and ``ĥ_{a,e}``.
-
-    Attributes:
-        start: The start of the transmission.
-        window: Position of the visibility window that contains it, or ``None`` on an arc that
-            is always available.
-    """
-
-    start: float
-    window: int | None
-
-
 class ModelData:
-    """The sets and parameters of the notation, for all the requests of an instance.
-
-    The committed requests are in the model like the new ones, with their variables: the online
-    block fixes them to the committed calendar (option A of the document). Keeping them in the
-    model lets the existing blocks keep the new requests away from them on the HPCs, on the arcs
-    and in the PLMMs, and it leaves room for a future replanning, which would fix fewer of them.
+    """The sets and parameters of the notation, for the new requests of an instance.
 
     Args:
         instance: The instance to read.
@@ -113,22 +85,14 @@ class ModelData:
         self._instance = instance
         self._deadline = deadline
         self._requests = {r.id: r for r in instance.requests}
-        self._committed = instance.committed.request_ids
+        self._new = tuple(r.id for r in instance.new_requests)
+        self._new_set = frozenset(self._new)
         self._delays: dict[tuple[NodeId, float], Mapping[NodeId, float]] = {}
         self._bounds: dict[str, RequestBounds] = {}
         self._arc_of = {
             (arc.source, arc.target): e for e, arc in enumerate(instance.network.arcs)
         }
-        self._executions = {
-            TaskKey(x.request_id, x.task_index): x
-            for x in instance.committed.executions
-        }
-        self._transfers: dict[DataKey, dict[ArcId, float]] = {}
-        for t in instance.committed.transfers:
-            arc = self.arc_between(t.source, t.target)
-            self._transfers.setdefault(DataKey(t.request_id, t.data_index), {})[arc] = (
-                t.start
-            )
+        self._fixed = _fixed_occupations(instance)
         self._rejection_costs = rejection_weights(instance.requests)
         self._tardiness_weights = tardiness_weights(instance.requests, instance.horizon)
 
@@ -136,71 +100,34 @@ class ModelData:
 
     @property
     def request_ids(self) -> tuple[str, ...]:
-        """Identifiers of all the requests, committed and new, in instance order (the FIFO
-        tie-break order)."""
-        return tuple(self._requests)
+        """``R^new``: the requests to plan, in instance order (the FIFO tie-break order).
 
-    @property
-    def new_request_ids(self) -> tuple[str, ...]:
-        """``R^new``: the requests still to plan, in instance order."""
-        return tuple(r for r in self._requests if r not in self._committed)
-
-    def is_committed(self, request_id: str) -> bool:
-        """Whether the request is in ``R^imp``, the committed calendar."""
-        return request_id in self._committed
+        The committed requests are not among them: they are not in the model."""
+        return self._new
 
     @property
     def is_online(self) -> bool:
-        """Whether the instance has an online state: committed requests or a plan release."""
-        return bool(self._committed) or any(
-            self.plan_release(s) > 0 for s in self.satellites
-        )
+        """Whether the plan reaches some satellite later than time 0, or never."""
+        return any(self.plan_release(s) > 0 for s in self.satellites)
 
-    # --- committed calendar --------------------------------------------------------------
+    # --- committed calendar: occupations of fixed interval -------------------------------
 
-    def committed_execution(self, i: TaskKey) -> CommittedExecution:
-        """``ŝ_i``, ``ŵ_i``, ``t̂_i``: the committed execution of the task ``i``.
+    @property
+    def fixed_occupations(self) -> Mapping[tuple[DataKey, NodeId], tuple[float, float]]:
+        """The interval in which each data item of the committed calendar occupies a PLMM, by
+        data item and satellite: the occupations the new data share the PLMMs with."""
+        return self._fixed
 
-        Raises:
-            ModelBuildError: If the task is not committed, or if its execution is in no
-                computing window of its satellite.
-        """
-        execution = self._executions.get(i)
-        if execution is None:
-            raise ModelBuildError(f"task {i} is not committed")
-        windows = self.hpc_windows(execution.satellite)
-        for w, window in enumerate(windows):
-            if _contains(window.start, window.end, execution.start, execution.end):
-                return CommittedExecution(execution.satellite, w, execution.start)
-        raise ModelBuildError(
-            f"committed task {i} on {execution.satellite} is in no computing window"
-        )
+    @property
+    def plmm_items(self) -> tuple[DataKey, ...]:
+        """The data that can be in a PLMM: the data of the new requests, then the committed
+        data that occupy some PLMM."""
+        fixed = dict.fromkeys(a for a, _ in self._fixed)
+        return (*self.data, *fixed)
 
-    def committed_transfers(self, a: DataKey) -> Mapping[ArcId, CommittedTransfer]:
-        """``χ̂_{a,·}``, ``ξ̂_{a,·}``, ``ĥ_{a,·}``: the arcs a committed data item crosses.
-
-        The arcs not in the result are not crossed. The visibility window of a transmission is
-        the one that contains it, transmission and latency included.
-
-        Raises:
-            ModelBuildError: If a transmission is in no visibility window of its arc.
-        """
-        result: dict[ArcId, CommittedTransfer] = {}
-        for e, start in self._transfers.get(a, {}).items():
-            windows = self.link_windows(e)
-            if windows is None:
-                result[e] = CommittedTransfer(start, None)
-                continue
-            end = start + self.transmission_time(a, e) + self.latency(e)
-            for h, window in enumerate(windows):
-                if _contains(window.start, window.end, start, end):
-                    result[e] = CommittedTransfer(start, h)
-                    break
-            else:
-                raise ModelBuildError(
-                    f"committed transmission of {a} on arc {e} is in no visibility window"
-                )
-        return result
+    def is_fixed(self, a: DataKey) -> bool:
+        """Whether ``a`` is a committed data item, with occupations of fixed interval."""
+        return a.request_id not in self._new_set
 
     def arc_between(self, source: NodeId, target: NodeId) -> ArcId:
         """The arc from ``source`` to ``target``.
@@ -215,7 +142,7 @@ class ModelData:
 
     @property
     def tasks(self) -> tuple[TaskKey, ...]:
-        """The real tasks ``I`` of all the requests, pipeline by pipeline."""
+        """The real tasks ``I`` of the new requests, pipeline by pipeline."""
         return tuple(
             TaskKey(rid, k)
             for rid in self.request_ids
@@ -265,7 +192,7 @@ class ModelData:
 
     @property
     def data(self) -> tuple[DataKey, ...]:
-        """The data ``D̄`` of all the requests: the raw data, the intermediate data and the
+        """The data ``D̄`` of the new requests: the raw data, the intermediate data and the
         final output of each request."""
         return tuple(
             DataKey(rid, k)
@@ -348,8 +275,9 @@ class ModelData:
         )
 
     def hpc_windows(self, satellite: NodeId) -> WindowSet:
-        """``W^HPC_s``: the computing windows of ``satellite``."""
-        return self._instance.network.satellite(satellite).hpc_windows
+        """``W^HPC_s``: the computing windows of ``satellite`` that the committed calendar leaves
+        free."""
+        return self._instance.free_hpc_windows(satellite)
 
     def plmm_capacity(self, satellite: NodeId) -> float:
         """``K_s``: capacity of the PLMM of ``satellite``, in Gb."""
@@ -412,8 +340,12 @@ class ModelData:
         return self._arc(e).latency
 
     def link_windows(self, e: ArcId) -> WindowSet | None:
-        """``W^link_e``: visibility windows of the arc, ``None`` if it is always available."""
-        return arc_windows(self._arc(e).availability)
+        """``W^link_e``: the transmission windows of the arc that the committed calendar leaves
+        free, ``None`` if it is always available and free.
+
+        A transmission ``[ξ, ξ + D]`` lies inside one of them: its last bit arrives a latency
+        later, still in the visibility window."""
+        return self._instance.free_transmission_windows(self._arc(e))
 
     def outgoing(self, node: NodeId) -> tuple[ArcId, ...]:
         """``δ⁺(v)``: arcs leaving ``node``."""
@@ -471,14 +403,8 @@ class ModelData:
         accepts still fits, so the reductions that read the bounds never remove a calendar the
         checker accepts because of a single comparison.
 
-        Raises:
-            ModelBuildError: If the request is committed: its bounds are the values of its
-                calendar, not those of a relaxation.
+        The bounds read the windows that the committed calendar leaves free.
         """
-        if self.is_committed(request_id):
-            raise ModelBuildError(
-                f"request {request_id} is committed: its calendar gives its bounds"
-            )
         if request_id not in self._bounds:
             self._bounds[request_id] = request_bounds(
                 self._instance,
@@ -498,13 +424,23 @@ class ModelData:
 
     @property
     def plmm_big_m(self) -> float:
-        """``M^P = max_r τ̂_r + max_i L̄_i + max_{a,e} D_{a,e} + max_e λ_e``: the big-M of the PLMM."""
-        return (
-            max(self.limit(r) for r in self.request_ids)
-            + max(self.duration(i, s) for i in self.tasks for s in self.satellites)
-            + max(self.transmission_time(a, e) for a in self.data for e in self.arc_ids)
-            + max(self.latency(e) for e in self.arc_ids)
+        """``M^P = max_r τ̂_r + max_i L̄_i + max_{a,e} D_{a,e} + max_e λ_e``: the big-M of the PLMM.
+
+        It is at least the end of every occupation of fixed interval, which the occupation
+        variables must be able to take."""
+        free = (
+            max((self.limit(r) for r in self.request_ids), default=0.0)
+            + max(
+                (self.duration(i, s) for i in self.tasks for s in self.satellites),
+                default=0.0,
+            )
+            + max(
+                (self.transmission_time(a, e) for a in self.data for e in self.arc_ids),
+                default=0.0,
+            )
+            + max((self.latency(e) for e in self.arc_ids), default=0.0)
         )
+        return max([free, *(end for _, end in self._fixed.values())])
 
     @property
     def epsilon(self) -> float:
@@ -533,3 +469,25 @@ _TOLERANCE = FEASIBILITY_TOLERANCE
 
 def _contains(lo: float, hi: float, start: float, end: float) -> bool:
     return lo - _TOLERANCE <= start and end <= hi + _TOLERANCE
+
+
+def _fixed_occupations(
+    instance: ProblemInstance,
+) -> dict[tuple[DataKey, NodeId], tuple[float, float]]:
+    """The PLMM occupations of the committed calendar, as the rules compute them.
+
+    Raises:
+        ModelBuildError: If a committed data item occupies the same PLMM twice.
+    """
+    committed = instance.committed
+    result: dict[tuple[DataKey, NodeId], tuple[float, float]] = {}
+    occupancies = plmm_intervals(instance, committed.executions, committed.transfers)
+    for satellite, items in occupancies.items():
+        for item in items:
+            key = (DataKey(item.request_id, item.data_index), satellite)
+            if key in result:
+                raise ModelBuildError(
+                    f"committed data {key[0]} occupies the PLMM of {satellite} twice"
+                )
+            result[key] = (item.start, item.end)
+    return result

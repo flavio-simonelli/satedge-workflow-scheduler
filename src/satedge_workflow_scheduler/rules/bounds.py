@@ -2,10 +2,14 @@
 
 The bounds come from a relaxation in which the request is alone in the network (section
 "Limiti temporali a priori" of the model). They keep the constraints on the times of the
-request itself: precedences, computing and visibility windows, store-and-forward, the time
+request itself: precedences, computing and transmission windows, store-and-forward, the time
 limit and the plan release. They drop what ties different requests together, the task
 overlap and the link contention, and the PLMM capacity. What is impossible for the request
 alone is impossible in the full problem.
+
+The windows are those the committed calendar leaves free (:meth:`ProblemInstance.free_hpc_windows`
+and :meth:`ProblemInstance.free_transmission_windows`): a new request cannot use an HPC or an arc
+while a committed request uses it.
 
 For the data item ``a`` (data index ``k``: 0 the raw data, ``k`` the output of task
 ``k - 1``) and the node ``v``:
@@ -30,7 +34,7 @@ solution because every arc has a positive latency.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 
 from satedge_workflow_scheduler.common.intervals import (
     TIME_TOLERANCE,
@@ -38,7 +42,6 @@ from satedge_workflow_scheduler.common.intervals import (
     WindowSet,
 )
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.domain.network import Network
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.requests import Request
 from satedge_workflow_scheduler.rules.earliest import (
@@ -46,7 +49,6 @@ from satedge_workflow_scheduler.rules.earliest import (
     latest_departures,
 )
 from satedge_workflow_scheduler.rules.windows import (
-    arc_windows,
     earliest_finish,
     latest_start,
 )
@@ -170,9 +172,10 @@ def _earliest_availability(
         else:
             for s in network.satellites:
                 ready = max(ea[k - 1][s.id], release(s.id))
-                start[s.id] = _ef(s.hpc_windows, ready, durations[k - 1][s.id], eps)
+                windows = instance.free_hpc_windows(s.id)
+                start[s.id] = _ef(windows, ready, durations[k - 1][s.id], eps)
         size = request.data_sizes[k]
-        ea.append(_forward(network, start, size, release, to_ground=k == n, eps=eps))
+        ea.append(_forward(instance, start, size, to_ground=k == n, eps=eps))
     return tuple(ea)
 
 
@@ -198,8 +201,9 @@ def _latest_availability(
             due[network.ground_station.id] = limit
         else:
             for s in network.satellites:
-                due[s.id] = _ls(s.hpc_windows, la[k + 1][s.id], durations[k][s.id], eps)
-        la[k] = _backward(network, due, request.data_sizes[k], eps)
+                windows = instance.free_hpc_windows(s.id)
+                due[s.id] = _ls(windows, la[k + 1][s.id], durations[k][s.id], eps)
+        la[k] = _backward(instance, due, request.data_sizes[k], eps)
     return tuple(la)
 
 
@@ -229,12 +233,13 @@ def _task_bounds(
         for s in instance.network.satellites:
             d = task_durations[s.id]
             ready = max(ea[k][s.id], instance.release_of(s.id))
-            es[s.id] = _ef(s.hpc_windows, ready, d, eps) - d
-            lc[s.id] = _ls(s.hpc_windows, la[k + 1][s.id], d, eps) + d
+            windows = instance.free_hpc_windows(s.id)
+            es[s.id] = _ef(windows, ready, d, eps) - d
+            lc[s.id] = _ls(windows, la[k + 1][s.id], d, eps) + d
             compatible[s.id] = (
                 {
                     index: w
-                    for index, w in enumerate(s.hpc_windows)
+                    for index, w in enumerate(windows)
                     if min(lc[s.id], w.end) - max(es[s.id], w.start) >= d - eps
                 }
                 if request.fits(k, s)
@@ -247,31 +252,33 @@ def _task_bounds(
 
 
 def _forward(
-    network: Network,
+    instance: ProblemInstance,
     start: dict[NodeId, float],
     size: float,
-    release: Callable[[NodeId], float],
     *,
     to_ground: bool,
     eps: float,
 ) -> dict[NodeId, float]:
     """Earliest availability on every node, from the instants in ``start``.
 
-    The earliest-arrival search of :mod:`.earliest`, with the windows of the arcs and the release
-    of the plan. The data leaves a node only after the plan has reached it. Only the final output
+    The earliest-arrival search of :mod:`.earliest`, with the free transmission windows of the
+    arcs and the release of the plan. The data leaves a node only after the plan has reached it,
+    and it is all there a latency after its transmission ends. Only the final output
     (``to_ground``) may enter the ground station, which never relays.
     """
+    network = instance.network
     ground = network.ground_station.id
 
     def crossing(index: int, arrived: float) -> tuple[float, float] | None:
         arc = network.arcs[index]
         if arc.target == ground and not to_ground:
             return None
-        ready = max(arrived, release(arc.source))
-        arrival = _ef(
-            arc_windows(arc.availability), ready, arc.traversal_time(size), eps
-        )
-        return None if not math.isfinite(arrival) else (ready, arrival)
+        ready = max(arrived, instance.release_of(arc.source))
+        windows = instance.free_transmission_windows(arc)
+        sent = _ef(windows, ready, arc.transmission_time(size), eps)
+        if not math.isfinite(sent):
+            return None
+        return ready, sent + arc.latency
 
     sources = {node: t for node, t in start.items() if math.isfinite(t)}
     reached = earliest_arrivals(
@@ -284,7 +291,7 @@ def _forward(
 
 
 def _backward(
-    network: Network, due: dict[NodeId, float], size: float, eps: float
+    instance: ProblemInstance, due: dict[NodeId, float], size: float, eps: float
 ) -> dict[NodeId, float]:
     """Latest availability on every node, towards the instants in ``due``.
 
@@ -292,10 +299,13 @@ def _backward(
     arrives at its head in time, with the latest-departure search of :mod:`.earliest`.
     """
 
+    network = instance.network
+
     def crossing(index: int, arriving_by: float) -> float | None:
         arc = network.arcs[index]
+        windows = instance.free_transmission_windows(arc)
         departure = _ls(
-            arc_windows(arc.availability), arriving_by, arc.traversal_time(size), eps
+            windows, arriving_by - arc.latency, arc.transmission_time(size), eps
         )
         return None if not math.isfinite(departure) else departure
 

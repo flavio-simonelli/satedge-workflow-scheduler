@@ -12,6 +12,9 @@ capacity contains data that do not overlap in time (23), and each present data r
 its size (25)–(26). The total capacity is ``K_v`` (27). This needs no event and no ordering of
 the events: the big-M of the document, ``M^P``, is the only one.
 
+The data of the committed calendar take part as items of fixed interval and constant presence
+(:mod:`.plmm_occupation`): the new data share the PLMM with them.
+
 The data present in the PLMM of ``v`` is ``q_{a,v}``, the presence of the data: the expression
 of :func:`~satedge_workflow_scheduler.solvers.milp.blocks.terms.presence`.
 
@@ -92,11 +95,14 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
         data, reductions = ctx.data, ctx.reductions
         satellites = self.chosen(reductions.plmm_satellites)
         slots = [
-            (a, v) for a in data.data for v in satellites if reductions.in_plmm(a, v)
+            (a, v)
+            for a in data.plmm_items
+            for v in satellites
+            if reductions.in_plmm(a, v)
         ]
         ordered = [
             (a, b, v)
-            for a, b in permutations(data.data, 2)
+            for a, b in permutations(data.plmm_items, 2)
             for v in satellites
             if reductions.in_plmm(a, v) and reductions.in_plmm(b, v)
         ]
@@ -147,7 +153,7 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
         big_m = data.plmm_big_m
         satellites = self.chosen(ctx.reductions.plmm_satellites)
         # (22) π_{a,b,v} + π_{b,a,v} ≤ 1, for a before b, when the model decides the order
-        for a, b in combinations(data.data, 2):
+        for a, b in combinations(data.plmm_items, 2):
             for v in satellites:
                 if (a, b, v) not in aux.before:
                     continue
@@ -156,7 +162,7 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
                     + LinExpr.var(aux.before[(b, a, v)])
                     <= 1
                 ).named(f"order[{a},{b},{v}]")
-        for a, b in permutations(data.data, 2):
+        for a, b in permutations(data.plmm_items, 2):
             for v in satellites:
                 if (a, b, v) not in aux.before:
                     continue
@@ -171,7 +177,7 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
     def _flow(self, ctx: BuildContext, aux: FlowVariables) -> Iterator[Row]:
         data = ctx.data
         satellites = self.chosen(ctx.reductions.plmm_satellites)
-        for a, b in permutations(data.data, 2):
+        for a, b in permutations(data.plmm_items, 2):
             for v in satellites:
                 if (a, b, v) not in aux.flow:
                     continue
@@ -180,14 +186,14 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
                 yield (
                     LinExpr.var(aux.flow[(a, b, v)]) <= limit * aux.pi(a, b, v)
                 ).named(f"flow-order[{a},{b},{v}]")
-        for a in data.data:
+        for a in data.plmm_items:
             for v in satellites:
                 if (a, v) not in aux.to_sink:
                     continue
                 # (25) Σ_{b≠a} f_{a,b,v} + ffin_{a,v} = d_a q_{a,v}
                 outgoing = LinExpr.total(
                     LinExpr.var(aux.flow[(a, b, v)])
-                    for b in data.data
+                    for b in data.plmm_items
                     if (a, b, v) in aux.flow
                 )
                 yield (
@@ -197,7 +203,7 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
                 # (26) Σ_{a≠b} f_{a,b,v} + fini_{b,v} = d_b q_{b,v}, for the data b = a of the loop
                 incoming = LinExpr.total(
                     LinExpr.var(aux.flow[(b, a, v)])
-                    for b in data.data
+                    for b in data.plmm_items
                     if (b, a, v) in aux.flow
                 )
                 yield (
@@ -208,7 +214,7 @@ class PlmmFlowBlock(OnSubset[NodeId], ConstraintBlock[FlowVariables]):
             # (27) Σ_b fini_{b,v} + finifin_v = K_v
             total = LinExpr.total(
                 LinExpr.var(aux.from_source[(b, v)])
-                for b in data.data
+                for b in data.plmm_items
                 if (b, v) in aux.from_source
             )
             yield (total + LinExpr.var(aux.unused[v]) == data.plmm_capacity(v)).named(

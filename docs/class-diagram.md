@@ -398,6 +398,6 @@ classDiagram
     Summary ..> Result : summarize()
 ```
 
-Le violazioni vengono da `check()` in `rules.feasibility`. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
+Le violazioni vengono da `check()` in `rules.feasibility`. Le richieste impegnate hanno nell'istanza solo la parte non ancora finita del calendario: il MILP non le modella, e le loro attività riducono le finestre libere dell'HPC e dei link (`free_hpc_windows`, `free_transmission_windows`) e occupano la PLMM a intervallo fisso. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
 
 I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. Un problema è uno scenario che indica quattro file: costellazione, timeline, richieste ed epoca. `io/normalize` controlla che la timeline copra la costellazione e scrive per esteso le finestre periodiche. `application/mapping` li converte da e verso il dominio, le configurazioni dei solver e i risultati.

@@ -18,8 +18,11 @@ def presence(ctx: BuildContext, a: DataKey, node: NodeId) -> LinExpr:
     """``q_{a,v} = asg_{i,v} + Σ_{e ∈ δ⁻(v)} χ_{a,e}``: the data ``a`` is in the PLMM of ``v``.
 
     It is 1 when the producer of ``a`` runs on ``v``, or when ``a`` arrives on ``v``. Both cannot
-    hold together, because the data arriving on ``v`` is not produced there.
+    hold together, because the data arriving on ``v`` is not produced there. A committed data
+    item is present, as a constant, on the PLMMs where the committed calendar puts it.
     """
+    if ctx.data.is_fixed(a):
+        return LinExpr.number(1.0 if (a, node) in ctx.data.fixed_occupations else 0.0)
     routing = ctx.families.get(RoutingVariables)
     arriving = LinExpr.total(routing.chi(a, e) for e in ctx.data.incoming(node))
     return produced_on(ctx, a, node) + arriving

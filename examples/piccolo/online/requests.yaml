@@ -1,0 +1,7 @@
+# Le richieste dell'epoca, con rilascio e scadenza relativi all'istante di decisione (150 s).
+# Un dato già disponibile prima di t0 ha rilascio 0.
+schema_version: "2.0.0"
+requests:
+  - {id: R1, priority: urgent, origin: P1-A, release_s: 0, deadline_s: 7050, raw_size_gb: 4, tasks: [{execution_s: 120, output_size_gb: 0.5, memory_gb: 4}, {execution_s: 60, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R2, priority: non_urgent, origin: P2-B, release_s: 50, deadline_s: 25250, raw_size_gb: 6, tasks: [{execution_s: 150, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R3, priority: urgent, origin: P2-A, release_s: 250, deadline_s: 7450, raw_size_gb: 3, tasks: [{execution_s: 90, output_size_gb: 0.001, memory_gb: 4}]}

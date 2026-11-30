@@ -10,18 +10,18 @@ interval that contains it in every feasible solution in which the request is acc
   with ``i``, those in which the interval lasts at least ``L̄_{i,s}``. The bounds give them
   (:meth:`RequestBounds.compatible_indices`);
 - the data ``a`` on the arc ``e = (u, v)`` is transmitted, from the start to the arrival of the
-  last bit, in ``I^link_{a,e} = [max(EA_{a,u}, b^plan_u), LA_{a,v}]``. A visibility window is
-  compatible with ``a`` if it shares at least ``D_{a,e} + λ_e`` with the interval, and an arc
-  always available is the single window ``[0, +∞)``;
+  last bit, in ``I^link_{a,e} = [max(EA_{a,u}, b^plan_u), LA_{a,v}]``. The transmission itself
+  ends a latency before the arrival, so a transmission window is compatible with ``a`` if it
+  shares at least ``D_{a,e}`` with ``[max(EA_{a,u}, b^plan_u), LA_{a,v} − λ_e]``; an arc always
+  available is compatible if the interval lasts at least ``D_{a,e} + λ_e``;
 - the data ``a`` occupies the PLMM of ``v`` within
   ``I^PLMM_{a,v} = [EA_{a,v} − enter_{a,v}, LA_{a,v} + exit_{a,v}]``. ``enter`` is the longest
   of the write ``w_{a,v}``, if ``a`` can be produced on ``v``, and of the transmissions into
   ``v``; ``exit`` is the longest of the consumer ``L̄_{j,v}``, if it can run on ``v``, and of
   the transmissions out of ``v``.
 
-A committed request has the values of its calendar instead (section 7): its task runs in its
-committed window only, its data crosses its committed arcs only, and its intervals are the
-committed instants.
+The windows are those the committed calendar leaves free (:meth:`ModelData.hpc_windows` and
+:meth:`ModelData.link_windows`); the committed requests themselves are not in the model.
 
 Only what can happen has an interval: a window that is not compatible, an arc that cannot be
 crossed, a PLMM that the data never enters have none. A data item can be in the PLMM of ``v`` only
@@ -115,17 +115,7 @@ class RequestRanges:
 
 
 def request_ranges(data: ModelData, request_id: str) -> RequestRanges:
-    """The intervals of the request: from its calendar if it is committed, from its a priori
-    bounds otherwise."""
-    if data.is_committed(request_id):
-        return _committed_ranges(data, request_id)
-    return _new_ranges(data, request_id)
-
-
-# --- new requests: the a priori bounds ---------------------------------------------------
-
-
-def _new_ranges(data: ModelData, request_id: str) -> RequestRanges:
+    """The intervals of the request, from its a priori bounds."""
     bounds = data.bounds(request_id)
 
     tasks: dict[TaskKey, dict[NodeId, dict[int, Span]]] = {}
@@ -153,16 +143,17 @@ def _new_ranges(data: ModelData, request_id: str) -> RequestRanges:
             if not (math.isfinite(lo) and math.isfinite(hi)):
                 continue
             span = Span(lo, hi)
-            needed = data.transmission_time(a, e) + data.latency(e) - _TOLERANCE
+            sending = data.transmission_time(a, e) - _TOLERANCE
             windows = data.link_windows(e)
             if windows is None:
-                if span.meet(_ALWAYS).length >= needed:
+                if span.meet(_ALWAYS).length >= sending + data.latency(e):
                     links[(a, e)] = span
                 continue
+            sent = Span(lo, hi - data.latency(e))
             compatible = tuple(
                 h
                 for h, window in enumerate(windows)
-                if span.meet(Span.of(window)).length >= needed
+                if sent.meet(Span.of(window)).length >= sending
             )
             if compatible:
                 links[(a, e)] = span
@@ -213,69 +204,3 @@ def _new_stay(
     if not (math.isfinite(earliest) and math.isfinite(latest)):
         return ANYTIME
     return Span(earliest - enter, max(latest, earliest) + exit_)
-
-
-# --- committed requests: the calendar ----------------------------------------------------
-
-
-def _committed_ranges(data: ModelData, request_id: str) -> RequestRanges:
-    tasks: dict[TaskKey, dict[NodeId, dict[int, Span]]] = {}
-    for i in data.tasks_of(request_id):
-        fixed = data.committed_execution(i)
-        tasks[i] = {s: {} for s in data.satellites}
-        end = fixed.start + data.duration(i, fixed.satellite)
-        tasks[i][fixed.satellite] = {fixed.window: Span(fixed.start, end)}
-
-    links: dict[tuple[DataKey, ArcId], Span] = {}
-    link_windows: dict[tuple[DataKey, ArcId], tuple[int, ...]] = {}
-    for a in data.data_of(request_id):
-        for e, hop in data.committed_transfers(a).items():
-            arrival = hop.start + data.transmission_time(a, e) + data.latency(e)
-            links[(a, e)] = Span(hop.start, arrival)
-            if hop.window is not None:
-                link_windows[(a, e)] = (hop.window,)
-
-    stays: dict[tuple[DataKey, NodeId], Span] = {}
-    for a in data.data_of(request_id):
-        for v in data.satellites:
-            stay = _committed_stay(data, links, a, v)
-            if stay is not None:
-                stays[(a, v)] = stay
-    return RequestRanges(tasks, links, link_windows, stays)
-
-
-def _committed_stay(
-    data: ModelData,
-    links: Mapping[tuple[DataKey, ArcId], Span],
-    a: DataKey,
-    v: NodeId,
-) -> Span | None:
-    """The stay of a committed data item in the PLMM of ``v``: from (20a)–(20c) to (21a)–(21b)
-    evaluated on the calendar, or ``None`` if the calendar never brings it there."""
-    producer, consumer = data.producer(a), data.consumer(a)
-    starts: list[float] = []
-    if producer is None:
-        if v == data.origin(a.request_id):
-            starts.append(data.release(a.request_id))
-    else:
-        made = data.committed_execution(producer)
-        if made.satellite == v:
-            io = data.hpc_io_time(data.size(a), v)
-            starts.append(made.start + data.duration(producer, v) - io)
-    starts.extend(
-        links[(a, e)].lo + data.latency(e) for e in data.incoming(v) if (a, e) in links
-    )
-    if not starts:
-        return None
-
-    ends: list[float] = [
-        links[(a, e)].lo + data.transmission_time(a, e)
-        for e in data.outgoing(v)
-        if (a, e) in links
-    ]
-    if consumer is not None:
-        used = data.committed_execution(consumer)
-        if used.satellite == v:
-            ends.append(used.start + data.duration(consumer, v))
-    lo = min(starts)
-    return Span(lo, max([lo, *ends]))

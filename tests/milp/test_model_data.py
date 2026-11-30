@@ -105,9 +105,10 @@ def test_always_available_arcs_have_no_windows(data: ModelData) -> None:
     assert data.link_windows(always) is None
 
 
-def test_windowed_arcs_expose_their_windows(data: ModelData) -> None:
+def test_windowed_arcs_expose_their_transmission_windows(data: ModelData) -> None:
+    # the visibility window [0, 1000] of S2 -> G, ended a latency (5 s) early
     windowed = next(e for e in data.arc_ids if data.endpoints(e)[1] == "G")
-    assert data.link_windows(windowed) == WindowSet((TimeWindow(0.0, 1000.0),))
+    assert data.link_windows(windowed) == WindowSet((TimeWindow(0.0, 995.0),))
 
 
 def test_adjacency_matches_the_network(data: ModelData) -> None:

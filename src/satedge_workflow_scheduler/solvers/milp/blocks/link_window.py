@@ -1,14 +1,17 @@
-"""The transmissions on the arcs with visibility windows: they start and end in a window.
+"""The transmissions on the arcs with windows: they start and end in a transmission window.
 
 Equations (17b)–(17c) of the document, for every data ``a`` and every arc ``e`` that has
-visibility windows. Equation (17a), ``Σ_h ν_{a,e,h} = χ_{a,e}``, is not written here: on these
+transmission windows: the visibility windows ended a latency early, so that the last bit arrives
+while the link is visible, without the committed transmissions on the arc (see
+:meth:`ModelData.link_windows`). Equation (17a), ``Σ_h ν_{a,e,h} = χ_{a,e}``, is not written here: on these
 arcs ``χ_{a,e}`` is defined as that sum (see :class:`RoutingVariables`), so it holds by
 construction.
 
 - (17b): the transmission starts after the opening of the window it uses, ``Σ_h ℓ^s_{e,h} ν_{a,e,h}
   ≤ ξ_{a,e}``, where ``ℓ^s_{e,h}`` is the start of the window ``h``;
-- (17c): the transmission ends before the closing of the window it uses, ``ξ_{a,e} + (D_{a,e} +
-  λ_e) χ_{a,e} ≤ Σ_h ℓ^e_{e,h} ν_{a,e,h}``, where ``ℓ^e_{e,h}`` is the end of the window ``h``.
+- (17c): the transmission ends before the closing of the window it uses, ``ξ_{a,e} + D_{a,e}
+  χ_{a,e} ≤ Σ_h ℓ^e_{e,h} ν_{a,e,h}``, where ``ℓ^e_{e,h}`` is the end of the transmission window
+  ``h``. It is the same as the transmission and the latency ending in the visibility window.
 
 The window is the one with ``ν_{a,e,h} = 1``. Both sums have no big-M: the variables ``ν``
 select the window, and each constraint refers only to the window chosen. The sums run on the
@@ -61,7 +64,7 @@ class LinkWindowBlock(ConstraintBlock):
     ) -> Iterator[Row]:
         xi = LinExpr.var(starts.xi(a, e))
         chi = routing.chi(a, e)
-        time_e = ctx.data.transmission_time(a, e) + ctx.data.latency(e)
+        time_e = ctx.data.transmission_time(a, e)
 
         used = routing.link_windows(a, e)
         opening = LinExpr.total(
@@ -72,5 +75,5 @@ class LinkWindowBlock(ConstraintBlock):
         )
         # (17b) Σ_h ℓ^s_{e,h} ν_{a,e,h} ≤ ξ_{a,e}
         yield (opening <= xi).named(f"open[{a},{e}]")
-        # (17c) ξ_{a,e} + (D + λ) χ_{a,e} ≤ Σ_h ℓ^e_{e,h} ν_{a,e,h}
+        # (17c) ξ_{a,e} + D χ_{a,e} ≤ Σ_h ℓ^e_{e,h} ν_{a,e,h}
         yield (xi + time_e * chi <= closing).named(f"close[{a},{e}]")

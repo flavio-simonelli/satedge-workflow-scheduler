@@ -110,10 +110,10 @@ def test_the_online_state_adds_its_blocks_at_any_level() -> None:
     for level in (Level.ROUTING, Level.LINK_CONTENTION, Level.PLMM_CAPACITY):
         offline = block_names(MilpConfig(level=level))
         online = block_names(MilpConfig(level=level), online=True)
-        assert online == (*offline, "committed_tasks", "committed_transfers")
+        assert online == (*offline, "release_tasks", "release_transfers")
 
 
-def test_without_routing_the_online_state_fixes_only_the_tasks() -> None:
+def test_without_routing_the_plan_release_applies_to_the_tasks_only() -> None:
     names = block_names(MilpConfig(level=Level.FIXED_DELAY_WINDOWS), online=True)
-    assert "committed_tasks" in names
-    assert "committed_transfers" not in names
+    assert "release_tasks" in names
+    assert "release_transfers" not in names

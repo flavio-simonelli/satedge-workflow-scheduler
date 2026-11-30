@@ -32,8 +32,8 @@ from satedge_workflow_scheduler.solvers.milp.blocks.link_contention import (
 )
 from satedge_workflow_scheduler.solvers.milp.blocks.link_window import LinkWindowBlock
 from satedge_workflow_scheduler.solvers.milp.blocks.online import (
-    CommittedTasksBlock,
-    CommittedTransfersBlock,
+    PlanReleaseTasksBlock,
+    PlanReleaseTransfersBlock,
 )
 from satedge_workflow_scheduler.solvers.milp.blocks.path import PathBlock
 from satedge_workflow_scheduler.solvers.milp.blocks.plmm_events import PlmmEventsBlock
@@ -110,8 +110,8 @@ IMPLEMENTED: dict[str, type[ConstraintBlock[Any]]] = {
     "link_window": LinkWindowBlock,
     "fixed_route": FixedRouteBlock,
     "fixed_delay": FixedDelayBlock,
-    "committed_tasks": CommittedTasksBlock,
-    "committed_transfers": CommittedTransfersBlock,
+    "release_tasks": PlanReleaseTasksBlock,
+    "release_transfers": PlanReleaseTransfersBlock,
     "link_contention": LinkContentionBlock,
     "plmm_occupation": PlmmOccupationBlock,
     "plmm_flow": PlmmFlowBlock,
@@ -149,9 +149,8 @@ def block_names(
     """The names of the blocks of the model of ``config``, in the order they are built.
 
     The names are those of the document's levels, and they are returned whether or not the
-    block is implemented. With ``online``, the instance has an online state, and the blocks
-    that fix the committed calendar and impose the plan release are added at the end of the
-    level: the tasks at every level, the transmissions only where they are routed. With
+    block is implemented. With ``online``, the plan reaches some satellite after time 0, and the
+    blocks that impose the plan release are added at the end of the level: the tasks at every level, the transmissions only where they are routed. With
     ``restricted``, the blocks of each lazy group in it are written only on its keys, and not at
     all if the set is empty; a group not in it is written on all of its keys.
     """
@@ -165,9 +164,9 @@ def block_names(
     if config.deadline is DeadlineMode.SOFT:
         names.append("tardiness")
     if online:
-        names.append("committed_tasks")
+        names.append("release_tasks")
         if config.level.routed:
-            names.append("committed_transfers")
+            names.append("release_transfers")
     if config.strengthening.arrival_without_big_m:
         names = [
             "arrival_without_big_m" if name == "arrival" else name for name in names

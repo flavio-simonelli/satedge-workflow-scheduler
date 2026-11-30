@@ -1,0 +1,7 @@
+# L'esempio casostudio ripianificato all'istante 1505 s, che qui è 0: vedi epoch.yaml.
+schema_version: "2.0.0"
+name: casostudio-online
+constellation: ../constellation.yaml
+timeline: timeline.yaml
+requests: requests.yaml
+epoch: epoch.yaml

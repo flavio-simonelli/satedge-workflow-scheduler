@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 
-from satedge_workflow_scheduler.common.intervals import WindowSet
+from satedge_workflow_scheduler.common.intervals import (
+    TIME_TOLERANCE,
+    TimeWindow,
+    WindowSet,
+)
 from satedge_workflow_scheduler.domain.errors import InstanceError
 from satedge_workflow_scheduler.domain.nodes import GroundStation, NodeId, Satellite
 
@@ -87,6 +91,24 @@ class Arc:
     def name(self) -> str:
         """Readable arc name ``source->target``."""
         return f"{self.source}->{self.target}"
+
+    @property
+    def transmission_windows(self) -> WindowSet | None:
+        """The windows in which a transmission can take place, or ``None`` if always.
+
+        A transmission ``[ξ, ξ + D]`` must end early enough for its last bit to arrive while the
+        link is visible: each visibility window ``[t, T]`` gives the transmission window
+        ``[t, T − λ]``. A window shorter than the latency gives none. A transmission inside a
+        transmission window is the same as a transmission and its propagation inside the
+        visibility window.
+        """
+        if isinstance(self.availability, AlwaysAvailable):
+            return None
+        return WindowSet(
+            TimeWindow(w.start, w.end - self.latency)
+            for w in self.availability.windows
+            if w.end - self.latency - w.start > TIME_TOLERANCE
+        )
 
     def transmission_time(self, size: float) -> float:
         """Time to transmit ``size`` Gb on this arc, in seconds."""

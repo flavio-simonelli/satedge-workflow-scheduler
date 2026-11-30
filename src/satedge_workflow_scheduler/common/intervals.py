@@ -109,6 +109,25 @@ class WindowSet:
     def __repr__(self) -> str:
         return f"WindowSet({list(self._windows)!r})"
 
+    def without(self, taken: Iterable[TimeWindow]) -> WindowSet:
+        """The parts of the windows outside every interval of ``taken``.
+
+        A part shorter than :data:`TIME_TOLERANCE` is dropped: it can hold no activity.
+        """
+        intervals = sorted(taken)
+        result: list[TimeWindow] = []
+        for window in self._windows:
+            start = window.start
+            for interval in intervals:
+                if interval.end <= start or interval.start >= window.end:
+                    continue
+                if interval.start - start > TIME_TOLERANCE:
+                    result.append(TimeWindow(start, interval.start))
+                start = max(start, interval.end)
+            if window.end - start > TIME_TOLERANCE:
+                result.append(TimeWindow(start, window.end))
+        return WindowSet(result)
+
 
 class BusyTimeline:
     """Intervals in which a resource is already taken: an activity must avoid all of them.

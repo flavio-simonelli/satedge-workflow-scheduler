@@ -9,10 +9,10 @@ from satedge_workflow_scheduler.common.intervals import (
 )
 from satedge_workflow_scheduler.domain.network import (
     AlwaysAvailable,
+    Arc,
     WindowedAvailability,
 )
 from satedge_workflow_scheduler.rules.windows import (
-    arc_windows,
     earliest_finish,
     latest_start,
 )
@@ -88,9 +88,17 @@ def test_latest_start_without_windows() -> None:
     assert latest_start(None, 3.0, 4.0) is None
 
 
-def test_arc_windows_of_a_windowed_arc_are_its_visibility_windows() -> None:
-    assert arc_windows(WindowedAvailability(WINDOWS)) is WINDOWS
+def test_the_transmission_windows_end_a_latency_before_the_visibility() -> None:
+    arc = Arc("A", "B", 1.0, 2.0, WindowedAvailability(WINDOWS))
+    assert arc.transmission_windows == WindowSet(
+        (TimeWindow(10.0, 18.0), TimeWindow(30.0, 48.0))
+    )
 
 
-def test_arc_windows_of_an_always_available_arc_are_none() -> None:
-    assert arc_windows(AlwaysAvailable()) is None
+def test_a_visibility_window_shorter_than_the_latency_gives_no_transmission() -> None:
+    arc = Arc("A", "B", 1.0, 15.0, WindowedAvailability(WINDOWS))
+    assert arc.transmission_windows == WindowSet((TimeWindow(30.0, 35.0),))
+
+
+def test_an_always_available_arc_has_no_transmission_windows() -> None:
+    assert Arc("A", "B", 1.0, 2.0, AlwaysAvailable()).transmission_windows is None

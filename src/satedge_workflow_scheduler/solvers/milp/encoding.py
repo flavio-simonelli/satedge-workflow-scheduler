@@ -1,10 +1,10 @@
 """Encoding: from a calendar of the domain to the values of the variables of the model.
 
-The inverse of :mod:`~satedge_workflow_scheduler.solvers.milp.decoding`. A calendar, whether the
-solution of another solver or the committed calendar of an instance, becomes a value for each
-decision variable and each routing variable: a task runs in the window that contains it, a data
-item crosses an arc in the window that contains its transmission and latency (17b)–(17c), and
-the requests that are not in the calendar are rejected.
+The inverse of :mod:`~satedge_workflow_scheduler.solvers.milp.decoding`. A calendar, such as the
+solution of another solver, becomes a value for each decision variable and each routing variable:
+a task runs in the window that contains it, a data item crosses an arc in the transmission window
+that contains its transmission (17b)–(17c), and the requests that are not in the calendar are
+rejected. The committed requests are not in the model: their part of the calendar is ignored.
 
 The auxiliary variables of the blocks (the order of the PLMM, its flows, the delivery) are not
 set: a calendar does not determine them, and the solver completes them. The encoding is therefore
@@ -52,6 +52,7 @@ def encode(
     """
     variables = model.variables
     values: dict[Var, float] = {}
+    schedule = schedule.restricted_to(data.request_ids)
 
     scheduled = schedule.request_ids
     for request_id, rho in variables.rejected.items():
@@ -107,9 +108,8 @@ def _encode_routing(
         if windows is None:
             values[routing.crossed[(a, e)]] = 1.0
             continue
-        # the window must contain the transmission and the latency, as in (17b)–(17c)
-        end = transfer.end + data.latency(e)
-        window = _window_containing(windows, transfer.start, end, what)
+        # the transmission window must contain the transmission, as in (17b)–(17c)
+        window = _window_containing(windows, transfer.start, transfer.end, what)
         if window not in routing.link_windows(a, e):
             raise ModelBuildError(f"{what} is in a window the reductions removed")
         values[routing.nu(a, e, window)] = 1.0

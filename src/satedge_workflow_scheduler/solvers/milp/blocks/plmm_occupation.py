@@ -14,6 +14,10 @@ The formulation of the capacity follows: the flow (:mod:`.plmm_flow`) or the eve
 Reduction 5: the occupations exist only for the data that can be in the PLMM, and only on the
 satellites whose PLMM can be filled beyond its capacity; the arcs are those the data can cross.
 The lazy strategy may restrict the satellites further.
+
+A committed data item has an occupation of fixed interval, the one of the committed calendar:
+its ``ζ⁺`` and ``ζ⁻`` are variables whose bounds are that interval, and no row of this block
+concerns them.
 """
 
 from __future__ import annotations
@@ -62,15 +66,19 @@ class PlmmOccupationBlock(OnSubset[NodeId], ConstraintBlock[PlmmOccupation]):
 
     def variables(self, ctx: BuildContext, sink: ModelSink) -> PlmmOccupation:
         capacity = ctx.data.plmm_big_m
+        fixed = ctx.data.fixed_occupations
         slots = _slots(ctx, self.chosen(ctx.reductions.plmm_satellites))
-        start = {
-            (a, v): sink.add_var(0.0, capacity, VarKind.CONTINUOUS, f"occs[{a},{v}]")
-            for a, v in slots
-        }
-        end = {
-            (a, v): sink.add_var(0.0, capacity, VarKind.CONTINUOUS, f"occe[{a},{v}]")
-            for a, v in slots
-        }
+        start: dict[Occupation, Var] = {}
+        end: dict[Occupation, Var] = {}
+        for a, v in slots:
+            if (a, v) in fixed:
+                # the occupation of the committed calendar: ζ⁺ and ζ⁻ take its values only
+                lo, hi = fixed[(a, v)]
+                starts, ends = (lo, lo), (hi, hi)
+            else:
+                starts = ends = (0.0, capacity)
+            start[(a, v)] = sink.add_var(*starts, VarKind.CONTINUOUS, f"occs[{a},{v}]")
+            end[(a, v)] = sink.add_var(*ends, VarKind.CONTINUOUS, f"occe[{a},{v}]")
         return PlmmOccupation(start, end)
 
     def rows(self, ctx: BuildContext, aux: PlmmOccupation) -> Iterator[Row]:
@@ -141,7 +149,7 @@ def _slots(ctx: BuildContext, satellites: tuple[NodeId, ...]) -> list[Occupation
     """The occupations of the model on ``satellites``: the data that can be in each PLMM."""
     return [
         (a, v)
-        for a in ctx.data.data
+        for a in ctx.data.plmm_items
         for v in satellites
         if ctx.reductions.in_plmm(a, v)
     ]

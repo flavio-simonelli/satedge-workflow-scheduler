@@ -1,0 +1,40 @@
+# Epoca decisa all'istante 1505 s del piano offline, che qui è 0.
+# R1 e R2 sono già pianificate: del loro calendario resta ciò che non è finito, e una trasmissione
+# di R2 tra i COM è in corso. Il calcolo del piano dura 60 s: il piano raggiunge il piano orbitale
+# 1 a 60 s e il 2 a 120 s; prima di questi istanti nulla di nuovo parte dai loro satelliti.
+schema_version: "2.0.0"
+horizon_s: 27295
+plan_release_s:
+  COM1: 60
+  P1-S1: 60
+  P1-S2: 60
+  P1-S3: 60
+  P1-S4: 60
+  P1-S5: 60
+  P1-S6: 60
+  P1-S7: 60
+  P1-S8: 60
+  COM2: 120
+  P2-S1: 120
+  P2-S2: 120
+  P2-S3: 120
+  P2-S4: 120
+  P2-S5: 120
+  P2-S6: 120
+  P2-S7: 120
+  P2-S8: 120
+committed:
+  executions:
+    - {request: R2, task: 0, satellite: P1-S5, start_s: 61.666666667, end_s: 223.667666667}
+  transfers:
+    - {request: R1, data: 2, source: COM1, target: GS, start_s: 895, end_s: 895.001}
+    - {request: R2, data: 0, source: COM2, target: COM1, start_s: 0, end_s: 7}  # in corso a t0
+    - {request: R2, data: 0, source: COM1, target: P1-S8, start_s: 7.015, end_s: 19.015}
+    - {request: R2, data: 0, source: P1-S8, target: P1-S7, start_s: 19.03, end_s: 31.03}
+    - {request: R2, data: 0, source: P1-S7, target: P1-S6, start_s: 31.045, end_s: 43.045}
+    - {request: R2, data: 0, source: P1-S6, target: P1-S5, start_s: 43.06, end_s: 55.06}
+    - {request: R2, data: 1, source: P1-S5, target: P1-S6, start_s: 223.667666667, end_s: 223.668666667}
+    - {request: R2, data: 1, source: P1-S6, target: P1-S7, start_s: 223.683666667, end_s: 223.684666667}
+    - {request: R2, data: 1, source: P1-S7, target: P1-S8, start_s: 223.699666667, end_s: 223.700666667}
+    - {request: R2, data: 1, source: P1-S8, target: COM1, start_s: 223.715666667, end_s: 223.716666667}
+    - {request: R2, data: 1, source: COM1, target: GS, start_s: 895.002, end_s: 895.003}

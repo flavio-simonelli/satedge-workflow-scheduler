@@ -1,0 +1,7 @@
+# L'esempio piccolo ripianificato all'istante 150 s, che qui è 0: vedi epoch.yaml.
+schema_version: "2.0.0"
+name: piccolo-online
+constellation: ../constellation.yaml
+timeline: timeline.yaml
+requests: requests.yaml
+epoch: epoch.yaml

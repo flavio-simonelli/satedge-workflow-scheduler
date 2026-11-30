@@ -59,11 +59,11 @@ def test_a_transmission_is_zero_on_an_arc_the_data_does_not_cross() -> None:
 
 def test_rule_eight_has_one_row_per_window_of_a_windowed_arc() -> None:
     built = _built()
-    # the windowed arc S2→G has one window [0, 1000]: one row
+    # the windowed arc S2→G has one transmission window [0, 995]: one row
     assert built.model.rows["contact capacity"] == 1
     row = built.row("contact[2,0]")
     assert row.sense is Sense.LE
-    assert row.rhs == pytest.approx(1000.0)
+    assert row.rhs == pytest.approx(995.0)
 
 
 def test_the_strengthened_model_has_the_same_optimum_as_the_plain_one() -> None:

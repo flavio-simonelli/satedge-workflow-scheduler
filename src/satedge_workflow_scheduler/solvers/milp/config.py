@@ -21,7 +21,8 @@ class Level(IntEnum):
 
     Level 2 (packing with fixed delays) is not implemented: the first level is 3. The online
     state (level 7 of the document) is not a level here: it belongs to the instance, which may
-    have committed requests and a plan release, and the model adds it at any level.
+    have committed requests and a plan release. The committed requests take resources away from
+    the new ones at any level, and the model imposes the plan release at any level.
     """
 
     FIXED_DELAY_WINDOWS = 3

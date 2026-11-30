@@ -108,11 +108,12 @@ def test_committed_calendar_must_refer_to_requests_of_the_instance() -> None:
         _instance(unknown)
 
 
-def test_committed_request_needs_one_execution_per_task() -> None:
-    # a transfer makes "c" committed, but its task has no execution
-    partial = Schedule(transfers=(Transfer("c", 1, "S1", "G", 15.0, 18.0),))
-    with pytest.raises(InstanceError, match="one execution per task"):
-        _instance(partial)
+def test_a_committed_request_may_have_only_its_future() -> None:
+    # its task ran in the past: only the delivery of its output is still to happen
+    future = Schedule(transfers=(Transfer("c", 1, "S1", "G", 15.0, 18.0),))
+    instance = _instance(future)
+    assert instance.is_committed("c")
+    assert instance.committed == future
 
 
 def test_is_committed_tells_committed_from_new_requests() -> None:

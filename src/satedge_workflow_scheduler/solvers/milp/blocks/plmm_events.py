@@ -11,6 +11,9 @@ decrease. Each data item ``a`` occupies the memory at the events ``k`` where ``o
   date of the event after the run is at least the end ``ζ⁻``;
 - at each event the sum of the sizes of the data that occupy the memory is at most ``K_v``.
 
+The data of the committed calendar take part as items of fixed interval and constant presence
+(:mod:`.plmm_occupation`): the new data share the PLMM with them.
+
 The occupations ``ζ⁺`` and ``ζ⁻`` are those of the common block (20)–(21), read through ``occ``.
 This formulation has no order variable and no flow, but it has big-M constraints for each triple
 (data, satellite, event), so it is the one the document compares with the flow.
@@ -72,7 +75,7 @@ class PlmmEventsBlock(OnSubset[NodeId], ConstraintBlock[EventVariables]):
         }
         on = {
             (a, v, k): sink.add_var(0.0, 1.0, VarKind.BINARY, f"o[{a},{v},{k}]")
-            for a in data.data
+            for a in data.plmm_items
             for v in satellites
             if reductions.in_plmm(a, v)
             for k in range(len(reductions.plmm_data(v)))
@@ -97,7 +100,7 @@ class PlmmEventsBlock(OnSubset[NodeId], ConstraintBlock[EventVariables]):
             for k in range(len(reductions.plmm_data(v)) - 1):
                 yield (date(v, k + 1) - date(v, k) >= 0).named(f"event-order[{v},{k}]")
 
-        for a in data.data:
+        for a in data.plmm_items:
             for v in satellites:
                 if not reductions.in_plmm(a, v):
                     continue

@@ -39,7 +39,7 @@ from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.network import Arc
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.rules.plmm_occupancy import FreeInterval
-from satedge_workflow_scheduler.rules.windows import arc_windows, earliest_finish
+from satedge_workflow_scheduler.rules.windows import earliest_finish
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 from satedge_workflow_scheduler.solvers.sequential.routing.ports import (
     Hop,
@@ -177,21 +177,18 @@ def earliest_hop(
 ) -> Hop | None:
     """The earliest transmission of ``size`` Gb on ``arc`` from ``ready``, if any.
 
-    Transmission and propagation must lie in one visibility window; the arc is busy only while
-    it transmits. A later ``ready`` never gives an earlier hop.
+    The transmission must lie in one transmission window of the arc, and the arc is busy while
+    it transmits; the last bit arrives a latency later. A later ``ready`` never gives an
+    earlier hop.
     """
-    traversal = arc.traversal_time(size)
-    arrival = earliest_finish(
-        arc_windows(arc.availability),
+    duration = arc.transmission_time(size)
+    end = earliest_finish(
+        arc.transmission_windows,
         ready,
-        traversal,
+        duration,
         busy=reservations.arc_busy(arc.source, arc.target),
-        occupied=arc.transmission_time(size),
         eps=eps,
     )
-    if arrival is None:
+    if end is None:
         return None
-    start = arrival - traversal
-    return Hop(
-        arc.source, arc.target, start, start + arc.transmission_time(size), arrival
-    )
+    return Hop(arc.source, arc.target, end - duration, end, end + arc.latency)

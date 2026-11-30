@@ -50,6 +50,13 @@ def plmm_intervals(
     that sends it away, or until the end of the task that uses it. The ground station never
     holds occupancies. Empty intervals are dropped.
 
+    A committed request has only its future in the calendar. A data item whose producer is in
+    the past is where its first future event uses it: the source of its first transfer, or the
+    satellite of its consumer. It is there from its release if it is the raw data, from time 0
+    otherwise. A data item with no future event occupies nothing. An activity of the committed
+    calendar that starts at 0 may be under way: a transmission there has already brought part of
+    the data to its target, which holds it from 0; and an output is never in the PLMM before 0.
+
     Raises:
         InstanceError: If a data item does not reach the satellite of the task that uses it.
             The final output is not checked here: its chain is not required to end at the
@@ -67,39 +74,43 @@ def plmm_intervals(
     result: dict[NodeId, list[PlmmOccupancyInterval]] = defaultdict(list)
 
     for request in instance.requests:
-        tasks_done = executions_by_request.get(request.id)
-        if not tasks_done:
+        tasks_done = executions_by_request.get(request.id, {})
+        committed = instance.is_committed(request.id)
+        if not tasks_done and not committed:
             continue
 
         for data_index in range(len(request.tasks) + 1):
             size = request.data_sizes[data_index]
-            node, start = _creation(request, data_index, tasks_done, network)
             chain = sorted(
                 transfers_by_item.get((request.id, data_index), []),
                 key=lambda t: t.start,
             )
+            consumer = tasks_done.get(data_index)
+            if committed:
+                created = _committed_creation(
+                    request, data_index, tasks_done, chain, network
+                )
+                if created is None:
+                    continue
+                node, start = created
+            else:
+                node, start = _creation(request, data_index, tasks_done, network)
             for hop in chain:
                 _add(result, node, request.id, data_index, size, start, hop.end)
                 arc = network.arcs[network.arc_index[(hop.source, hop.target)]]
                 node = hop.target
-                start = hop.start + arc.latency
+                under_way = committed and hop.start <= TIME_TOLERANCE
+                start = 0.0 if under_way else hop.start + arc.latency
 
             # data item k is the input of task k; the last one is the final output
-            if data_index < len(request.tasks):
-                if node != tasks_done[data_index].satellite:
-                    raise InstanceError(
-                        f"request {request.id}: data {data_index} does not reach "
-                        f"the satellite of task {data_index} ({node!r} instead)"
-                    )
-                _add(
-                    result,
-                    node,
-                    request.id,
-                    data_index,
-                    size,
-                    start,
-                    tasks_done[data_index].end,
+            if data_index == len(request.tasks) or (committed and consumer is None):
+                continue
+            if consumer is None or node != consumer.satellite:
+                raise InstanceError(
+                    f"request {request.id}: data {data_index} does not reach "
+                    f"the satellite of task {data_index} ({node!r} instead)"
                 )
+            _add(result, node, request.id, data_index, size, start, consumer.end)
 
     return dict(result)
 
@@ -117,6 +128,27 @@ def _creation(
     satellite = network.satellite(producer.satellite)
     size = request.data_sizes[data_index]
     return producer.satellite, producer.end - satellite.hpc_io_time(size)
+
+
+def _committed_creation(
+    request: Request,
+    data_index: int,
+    tasks_done: dict[int, TaskExecution],
+    chain: list[Transfer],
+    network: Network,
+) -> tuple[NodeId, float] | None:
+    """Node and instant from which data ``data_index`` of a committed request is in the PLMM,
+    or ``None`` if no future event uses it."""
+    if data_index > 0 and data_index - 1 in tasks_done:
+        node, start = _creation(request, data_index, tasks_done, network)
+        return node, max(start, 0.0)
+    available = request.release if data_index == 0 else 0.0
+    if chain:
+        return chain[0].source, available
+    consumer = tasks_done.get(data_index)
+    if consumer is not None:
+        return consumer.satellite, available
+    return None
 
 
 def _add(

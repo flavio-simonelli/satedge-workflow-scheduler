@@ -13,8 +13,9 @@ def delivery_time(
     """The instant at which the final output of ``request_id`` is entirely on the ground.
 
     The output is the last data item of the request. Each transmission of it that ends at the
-    ground station delivers it at its start, plus its transmission time and the latency of the
-    arc; the delivery is the last of them.
+    ground station delivers it at its end plus the latency of the arc; the delivery is the last
+    of them. A committed transmission already under way at time 0 starts there, so its end, not
+    its start, gives the delivery.
 
     Raises:
         DeliveryError: If no transmission brings the final output to the ground station.
@@ -32,9 +33,7 @@ def delivery_time(
         ):
             continue
         arc = network.arcs[network.arc_index[(transfer.source, transfer.target)]]
-        arrivals.append(
-            transfer.start + arc.transmission_time(request.output_size) + arc.latency
-        )
+        arrivals.append(transfer.end + arc.latency)
     if not arrivals:
         raise DeliveryError(f"the calendar delivers no final output of {request_id}")
     return max(arrivals)

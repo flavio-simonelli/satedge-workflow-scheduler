@@ -7,14 +7,14 @@ An activity of length ``Δ`` must lie entirely inside one window ``[t_w, T_w]`` 
 - ``LS_W(t, Δ)``: its latest start if it ends no later than ``t``.
 
 A task on a satellite is an activity of length ``L̄_{i,s}`` in the computing windows. A
-transmission of ``a`` on arc ``e`` is an activity of length ``D_{a,e} + λ_e`` in the
-visibility windows, or in the single window ``[0, +inf)`` if the arc is always available,
-which is written ``windows=None`` here.
+transmission of ``a`` on arc ``e`` is an activity of length ``D_{a,e}`` in the transmission
+windows of the arc (:attr:`~satedge_workflow_scheduler.domain.network.Arc.transmission_windows`),
+or in the single window ``[0, +inf)`` if the arc is always available, which is written
+``windows=None`` here. Its last bit arrives ``λ_e`` after it ends.
 
 As an extension used by the heuristic, :func:`earliest_finish` can also avoid the
 intervals in which the resource is already busy. The activity then occupies the resource
-for ``occupied`` seconds from its start, which may be shorter than its length: an arc is
-busy only while it transmits (``D_{a,e}``), not while the last bit propagates (``λ_e``).
+for ``occupied`` seconds from its start, which defaults to its length.
 """
 
 from __future__ import annotations
@@ -24,22 +24,8 @@ from satedge_workflow_scheduler.common.intervals import (
     BusyTimeline,
     WindowSet,
 )
-from satedge_workflow_scheduler.domain.network import (
-    AlwaysAvailable,
-    Availability,
-    WindowedAvailability,
-)
 
 _FREE = BusyTimeline()
-
-
-def arc_windows(availability: Availability) -> WindowSet | None:
-    """The windows of an arc with ``availability``, ``None`` if it is always available."""
-    match availability:
-        case WindowedAvailability(windows=windows):
-            return windows
-        case AlwaysAvailable():
-            return None
 
 
 def earliest_finish(

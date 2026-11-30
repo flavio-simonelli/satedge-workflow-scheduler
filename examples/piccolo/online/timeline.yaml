@@ -1,0 +1,19 @@
+# Disponibilità dell'epoca: le finestre di timeline.yaml spostate di 150 s, l'istante di decisione, che qui è 0.
+schema_version: "2.0.0"
+links:
+  - {a: COM1, b: COM2, kind: windows, windows: [{start_s: 1350, end_s: 1950}, {start_s: 4350, end_s: 4950}]}
+  - {a: COM1, b: GS, kind: windows, windows: [{start_s: 2250, end_s: 2430}, {start_s: 5070, end_s: 5250}]}
+  - {a: COM1, b: P1-A, kind: always}
+  - {a: COM1, b: P1-B, kind: always}
+  - {a: COM2, b: GS, kind: windows, windows: [{start_s: 3750, end_s: 3930}, {start_s: 6570, end_s: 6750}]}
+  - {a: COM2, b: P2-A, kind: always}
+  - {a: COM2, b: P2-B, kind: always}
+  - {a: P1-A, b: P1-B, kind: always}
+  - {a: P2-A, b: P2-B, kind: always}
+compute:
+  - {satellite: COM1, kind: windows, windows: [{start_s: 0, end_s: 150}, {start_s: 2850, end_s: 3150}]}
+  - {satellite: P1-A, kind: windows, windows: [{start_s: 150, end_s: 450}, {start_s: 3150, end_s: 3450}]}
+  - {satellite: P1-B, kind: windows, windows: [{start_s: 450, end_s: 750}, {start_s: 3450, end_s: 3750}]}
+  - {satellite: COM2, kind: windows, windows: [{start_s: 750, end_s: 1050}, {start_s: 3750, end_s: 4050}]}
+  - {satellite: P2-A, kind: windows, windows: [{start_s: 1050, end_s: 1350}, {start_s: 4050, end_s: 4350}]}
+  - {satellite: P2-B, kind: windows, windows: [{start_s: 1350, end_s: 1650}, {start_s: 4350, end_s: 4650}]}

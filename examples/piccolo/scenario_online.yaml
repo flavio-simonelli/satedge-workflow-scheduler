@@ -1,7 +1,0 @@
-# L'esempio piccolo ripianificato nell'epoca che inizia a 600 s: vedi epoch_online.yaml.
-schema_version: "2.0.0"
-name: piccolo
-constellation: constellation.yaml
-timeline: timeline.yaml
-requests: requests.yaml
-epoch: epoch_online.yaml

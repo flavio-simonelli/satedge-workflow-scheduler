@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from types import MappingProxyType
 
+from satedge_workflow_scheduler.common.intervals import TimeWindow, WindowSet
 from satedge_workflow_scheduler.domain.errors import InstanceError
-from satedge_workflow_scheduler.domain.network import Network
+from satedge_workflow_scheduler.domain.network import Arc, Network
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.requests import Request
 from satedge_workflow_scheduler.domain.solution import Schedule
@@ -29,8 +32,9 @@ class ProblemInstance:
             which the new plan reaches it, before which no new task or transmission can start
             there. ``math.inf`` means that the plan does not reach the satellite. Every
             satellite of the network must be listed.
-        committed: Committed calendar, from a previous plan and fixed. The requests that
-            appear in it are the committed ones, and each has one execution per task.
+        committed: Committed calendar: what an earlier plan has fixed and is still to happen,
+            from time 0 on. The requests that appear in it are the committed ones; only their
+            future executions and transfers are given, the past is not.
         name: Optional name of the instance.
     """
 
@@ -76,23 +80,52 @@ class ProblemInstance:
         self._check_committed()
 
     def _check_committed(self) -> None:
-        requests = {r.id: r for r in self.requests}
+        ids = {r.id for r in self.requests}
         for request_id in self.committed.request_ids:
-            request = requests.get(request_id)
-            if request is None:
+            if request_id not in ids:
                 raise InstanceError(
                     f"committed calendar refers to unknown request {request_id!r}"
                 )
-            task_indices = sorted(
-                e.task_index
-                for e in self.committed.executions
-                if e.request_id == request_id
-            )
-            if task_indices != list(range(len(request.tasks))):
-                raise InstanceError(
-                    f"committed request {request_id}: needs one execution per task, "
-                    f"got tasks {task_indices}"
-                )
+
+    def free_hpc_windows(self, satellite: NodeId) -> WindowSet:
+        """The computing windows of ``satellite`` that the committed calendar leaves free: its
+        windows without the committed executions on it."""
+        free = self._free_hpc.get(satellite)
+        return self.network.satellite(satellite).hpc_windows if free is None else free
+
+    def free_transmission_windows(self, arc: Arc) -> WindowSet | None:
+        """The transmission windows of ``arc`` that the committed calendar leaves free, or
+        ``None`` if the arc is always available and free.
+
+        They are its transmission windows (:attr:`Arc.transmission_windows`) without the
+        committed transmissions on it. An arc always available that carries a committed
+        transmission has the windows of ``[0, horizon]`` left free by it.
+        """
+        return self._free_arcs.get((arc.source, arc.target), arc.transmission_windows)
+
+    @cached_property
+    def _free_hpc(self) -> dict[NodeId, WindowSet]:
+        taken: defaultdict[NodeId, list[TimeWindow]] = defaultdict(list)
+        for e in self.committed.executions:
+            taken[e.satellite].append(TimeWindow(e.start, e.end))
+        return {
+            s: self.network.satellite(s).hpc_windows.without(intervals)
+            for s, intervals in taken.items()
+        }
+
+    @cached_property
+    def _free_arcs(self) -> dict[tuple[NodeId, NodeId], WindowSet]:
+        taken: defaultdict[tuple[NodeId, NodeId], list[TimeWindow]] = defaultdict(list)
+        for t in self.committed.transfers:
+            taken[(t.source, t.target)].append(TimeWindow(t.start, t.end))
+        result: dict[tuple[NodeId, NodeId], WindowSet] = {}
+        for key, intervals in taken.items():
+            arc = self.network.arcs[self.network.arc_index[key]]
+            windows = arc.transmission_windows
+            if windows is None:
+                windows = WindowSet((TimeWindow(0.0, self.horizon),))
+            result[key] = windows.without(intervals)
+        return result
 
     def release_of(self, satellite: NodeId) -> float:
         """Plan release of ``satellite``; every satellite is listed (checked at construction)."""

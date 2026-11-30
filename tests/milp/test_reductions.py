@@ -309,17 +309,24 @@ def test_the_events_of_a_plmm_are_as_many_as_the_data_it_can_hold() -> None:
     assert len(events) == 3
 
 
-# --- committed requests: their calendar is their bounds -------------------------------------
+# --- committed requests: out of the model, they occupy what they use ------------------------
 
 
-def test_a_committed_request_keeps_only_its_calendar() -> None:
-    _, model, _ = _build(online_instance({"S1": 0.0, "S2": 0.0}), reductions=True)
-    reductions = model.reductions
-    task = TaskKey("r2", 0)
-    assert reductions.task_windows(task, "S2") == (0,)
-    assert reductions.task_windows(task, "S1") == ()
-    assert reductions.arcs(DataKey("r2", 0)) == ()
-    assert reductions.arcs(DataKey("r2", 1)) == (2,)
+def test_a_committed_request_is_not_in_the_model_but_occupies_what_it_uses() -> None:
+    # r2 runs on S2 in [0, 8] and sends its output on S2 -> G in [8, 9]
+    data, model, _ = _build(online_instance({"S1": 0.0, "S2": 0.0}), reductions=True)
+    assert data.request_ids == ("r1",)
+    assert data.hpc_windows("S2") == WindowSet((TimeWindow(8.0, 100.0),))
+    down = data.arc_between("S2", "G")
+    assert data.link_windows(down) == WindowSet(
+        (TimeWindow(0.0, 8.0), TimeWindow(9.0, 995.0))
+    )
+    # its raw data is on S2 until its task ends, its output from its write until it is sent
+    assert data.fixed_occupations == {
+        (DataKey("r2", 0), "S2"): (0.0, 8.0),
+        (DataKey("r2", 1), "S2"): (6.0, 9.0),
+    }
+    assert model.reductions.in_plmm(DataKey("r2", 1), "S2")
 
 
 # --- requests that can never be served ------------------------------------------------------

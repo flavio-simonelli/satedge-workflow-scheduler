@@ -9,10 +9,18 @@ the tests of every solver.
 The check reads the schedule as the model does:
 
 - a task occupies its HPC for ``[t_i, t_i + L̄_{i,s}]``;
-- a transmission occupies its arc for ``[ξ_{a,e}, ξ_{a,e} + D_{a,e}]``, and its last bit
-  arrives at ``ξ_{a,e} + D_{a,e} + λ_e``;
+- a transmission occupies its arc for ``[ξ_{a,e}, ξ_{a,e} + D_{a,e}]``, inside a transmission
+  window of the arc (the visibility window ended a latency early), and its last bit arrives at
+  ``ξ_{a,e} + D_{a,e} + λ_e``;
 - each data item follows its transfers, sorted by start, from the node of its producer to
   the node of its consumer, or to the ground station for the final output.
+
+A committed request has only its future in the instance: what is still to happen from time 0.
+Of it the check verifies that the executions are in computing windows and the transfers in
+visibility windows, that nothing overlaps on an HPC or an arc, that each data item is used only
+once it is available, and that the final output reaches the ground. The rest (every task
+executed, durations, precedence, limit, memory) was the business of the plan that fixed it, and
+its past is not in the instance to check.
 """
 
 from __future__ import annotations
@@ -26,7 +34,7 @@ from enum import StrEnum
 
 from satedge_workflow_scheduler.common.intervals import TimeWindow
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.domain.network import Arc, WindowedAvailability
+from satedge_workflow_scheduler.domain.network import Arc
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.requests import Request
 from satedge_workflow_scheduler.domain.solution import (
@@ -66,7 +74,9 @@ class Constraint(StrEnum):
     ARRIVAL = "(16a) consumer after the arrival"
     LIMIT = "(16b) delivery by the time limit"
     DELIVERY_TIME = "(28) delivery time"
-    VISIBILITY_WINDOW = "(17a)-(17c) visibility window"
+    VISIBILITY_WINDOW = (
+        "(17a)-(17c) transmission window: visibility ended a latency early"
+    )
     LINK_CONTENTION = "(18)-(19) one transmission at a time on an arc"
     PLMM_CAPACITY = "(20)-(27) PLMM capacity"
     COMMITTED = "online: committed calendar unchanged"
@@ -228,6 +238,9 @@ def _tasks(s: _Schedule) -> Iterator[Violation]:
     network = s.instance.network
     for request in s.accepted:
         done = s.executions.get(request.id, {})
+        if s.instance.is_committed(request.id):
+            yield from _committed_tasks(s, request, done)
+            continue
         missing = sorted(set(range(len(request.tasks))) - done.keys())
         if missing:
             yield Violation(
@@ -284,6 +297,32 @@ def _tasks(s: _Schedule) -> Iterator[Violation]:
                 )
 
 
+def _committed_tasks(
+    s: _Schedule, request: Request, done: dict[int, TaskExecution]
+) -> Iterator[Violation]:
+    """The future executions of a committed request: on a satellite, in a computing window."""
+    network = s.instance.network
+    for k, e in sorted(done.items()):
+        if k >= len(request.tasks):
+            continue  # reported by the structure check
+        if not network.is_satellite(e.satellite):
+            yield Violation(
+                Constraint.ASSIGNMENT,
+                request.id,
+                f"task {k} runs on {e.satellite!r}, which is not a satellite",
+            )
+            continue
+        span = TimeWindow(e.start, e.end)
+        windows = network.satellite(e.satellite).hpc_windows
+        if not any(_contains(w, span, s.eps) for w in windows):
+            yield Violation(
+                Constraint.COMPUTING_WINDOW,
+                request.id,
+                f"task {k} in [{e.start}, {e.end}] is in no computing window "
+                f"of {e.satellite}",
+            )
+
+
 # --- (8)-(10) ---------------------------------------------------------------------------
 
 
@@ -309,6 +348,11 @@ def _hpc_overlap(s: _Schedule) -> Iterator[Violation]:
 def _data(s: _Schedule) -> Iterator[Violation]:
     for request in s.accepted:
         done = s.executions.get(request.id, {})
+        if s.instance.is_committed(request.id):
+            if all(s.instance.network.is_satellite(e.satellite) for e in done.values()):
+                for k in range(len(request.tasks) + 1):
+                    yield from _committed_data_item(s, request, k, done)
+            continue
         complete = set(done) == set(range(len(request.tasks)))
         on_satellites = all(
             s.instance.network.is_satellite(e.satellite) for e in done.values()
@@ -379,14 +423,15 @@ def _data_item(
                 f"{what}: leaves {hop.source} at {hop.start}, before it has arrived "
                 f"at {previous_arrival}",
             )
-        if isinstance(arc.availability, WindowedAvailability):
-            span = TimeWindow(hop.start, hop.start + tx + arc.latency)
-            if not any(_contains(w, span, s.eps) for w in arc.availability.windows):
+        windows = arc.transmission_windows
+        if windows is not None:
+            span = TimeWindow(hop.start, hop.start + tx)
+            if not any(_contains(w, span, s.eps) for w in windows):
                 yield Violation(
                     Constraint.VISIBILITY_WINDOW,
                     request.id,
                     f"{what}: on {arc.name} in [{span.start}, {span.end}] is in no "
-                    "visibility window",
+                    "transmission window",
                 )
         previous_arrival = hop.start + tx + arc.latency
         node = hop.target
@@ -409,6 +454,113 @@ def _data_item(
             )
         return
     yield from _delivery(s, request, arrival)
+
+
+def _committed_data_item(
+    s: _Schedule, request: Request, k: int, done: dict[int, TaskExecution]
+) -> Iterator[Violation]:
+    """Path, availability and windows of the future of data item ``k`` of a committed request.
+
+    The data is where its first future event uses it, unless its producer is in the future. It
+    is available from its production, or else from the release for the raw data and from time
+    0 for an output produced in the past. A transfer under way at time 0 starts there: its
+    duration is not checked, and its arrival is its end plus the latency.
+    """
+    network = s.instance.network
+    n = len(request.tasks)
+    what = f"data {k}"
+    chain = s.hops.get((request.id, k), [])
+    producer = done.get(k - 1) if k > 0 else None
+    consumer = done.get(k) if k < n else None
+    if producer is not None:
+        node, ready = producer.satellite, producer.end
+    elif chain:
+        node, ready = chain[0].source, request.release if k == 0 else 0.0
+    elif consumer is not None:
+        node, ready = consumer.satellite, request.release if k == 0 else 0.0
+    else:
+        if k == n:
+            yield Violation(
+                Constraint.PATH, request.id, "the final output never reaches the ground"
+            )
+        return  # nothing of this data item is still to happen
+
+    visited = {node}
+    arrival: float | None = None
+    for hop in chain:
+        arc = s.arc(hop)
+        if arc is None:
+            return  # reported by the structure check
+        if hop.source != node:
+            yield Violation(
+                Constraint.PATH,
+                request.id,
+                f"{what}: leaves {hop.source} on {arc.name}, but it is on {node}",
+            )
+            return
+        if hop.target in visited:
+            yield Violation(
+                Constraint.PATH, request.id, f"{what}: visits {hop.target} twice"
+            )
+            return
+        if hop.target == network.ground_station.id and k < n:
+            yield Violation(
+                Constraint.PATH, request.id, f"{what}: only the final output goes down"
+            )
+        if hop.start < (ready if arrival is None else arrival) - s.eps:
+            yield Violation(
+                Constraint.STORE_AND_FORWARD,
+                request.id,
+                f"{what}: leaves {hop.source} at {hop.start}, before it is there at "
+                f"{ready if arrival is None else arrival}",
+            )
+        windows = arc.transmission_windows
+        if windows is not None:
+            span = TimeWindow(hop.start, hop.end)
+            if not any(_contains(w, span, s.eps) for w in windows):
+                yield Violation(
+                    Constraint.VISIBILITY_WINDOW,
+                    request.id,
+                    f"{what}: on {arc.name} in [{span.start}, {span.end}] is in no "
+                    "transmission window",
+                )
+        arrival = hop.end + arc.latency
+        node = hop.target
+        visited.add(node)
+
+    available = ready if arrival is None else arrival
+    if k < n:
+        if consumer is None:
+            return
+        if node != consumer.satellite:
+            yield Violation(
+                Constraint.PATH,
+                request.id,
+                f"{what}: ends on {node} instead of {consumer.satellite}",
+            )
+        elif consumer.start < available - s.eps:
+            yield Violation(
+                Constraint.ARRIVAL,
+                request.id,
+                f"task {k} starts at {consumer.start}, before its input is there at "
+                f"{available}",
+            )
+        return
+    if node != network.ground_station.id:
+        yield Violation(
+            Constraint.PATH,
+            request.id,
+            f"the final output ends on {node} instead of the ground station",
+        )
+        return
+    delivery = s.outcomes[request.id].delivery_time
+    if delivery is None or not math.isclose(delivery, available, abs_tol=s.eps):
+        yield Violation(
+            Constraint.DELIVERY_TIME,
+            request.id,
+            f"the outcome says {delivery}, but the output reaches the ground at "
+            f"{available}",
+        )
 
 
 def _delivery(s: _Schedule, request: Request, arrival: float) -> Iterator[Violation]:

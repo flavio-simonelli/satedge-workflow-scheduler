@@ -1,0 +1,43 @@
+# Disponibilità dell'epoca: le finestre di timeline.yaml spostate di 1505 s, l'istante di decisione, che qui è 0.
+schema_version: "2.0.0"
+links:
+  - {a: COM1, b: COM2, kind: periodic, period_s: 5640, phase_s: -5, duration_s: 600}
+  - {a: COM1, b: GS, kind: windows, windows: [{start_s: 895, end_s: 1075}, {start_s: 3715, end_s: 3895}, {start_s: 6535, end_s: 6715}, {start_s: 9355, end_s: 9535}, {start_s: 12175, end_s: 12355}, {start_s: 14995, end_s: 15175}, {start_s: 17815, end_s: 17995}, {start_s: 20635, end_s: 20815}, {start_s: 23455, end_s: 23635}, {start_s: 26275, end_s: 26455}]}
+  - {a: COM1, b: P1-S1, kind: always}
+  - {a: COM1, b: P1-S8, kind: always}
+  - {a: COM2, b: GS, kind: windows, windows: [{start_s: 2395, end_s: 2575}, {start_s: 5215, end_s: 5395}, {start_s: 8035, end_s: 8215}, {start_s: 10855, end_s: 11035}, {start_s: 13675, end_s: 13855}, {start_s: 16495, end_s: 16675}, {start_s: 19315, end_s: 19495}, {start_s: 22135, end_s: 22315}, {start_s: 24955, end_s: 25135}]}
+  - {a: COM2, b: P2-S1, kind: always}
+  - {a: COM2, b: P2-S8, kind: always}
+  - {a: P1-S1, b: P1-S2, kind: always}
+  - {a: P1-S2, b: P1-S3, kind: always}
+  - {a: P1-S3, b: P1-S4, kind: always}
+  - {a: P1-S4, b: P1-S5, kind: always}
+  - {a: P1-S5, b: P1-S6, kind: always}
+  - {a: P1-S6, b: P1-S7, kind: always}
+  - {a: P1-S7, b: P1-S8, kind: always}
+  - {a: P2-S1, b: P2-S2, kind: always}
+  - {a: P2-S2, b: P2-S3, kind: always}
+  - {a: P2-S3, b: P2-S4, kind: always}
+  - {a: P2-S4, b: P2-S5, kind: always}
+  - {a: P2-S5, b: P2-S6, kind: always}
+  - {a: P2-S6, b: P2-S7, kind: always}
+  - {a: P2-S7, b: P2-S8, kind: always}
+compute:
+  - {satellite: COM1, kind: periodic, period_s: 5640, phase_s: -1505, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S1, kind: periodic, period_s: 5640, phase_s: -1191.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S2, kind: periodic, period_s: 5640, phase_s: -878.333333333, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S3, kind: periodic, period_s: 5640, phase_s: -565, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S4, kind: periodic, period_s: 5640, phase_s: -251.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S5, kind: periodic, period_s: 5640, phase_s: 61.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S6, kind: periodic, period_s: 5640, phase_s: 375, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S7, kind: periodic, period_s: 5640, phase_s: 688.333333333, duration_s: 300, startup_s: 0}
+  - {satellite: P1-S8, kind: periodic, period_s: 5640, phase_s: 1001.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: COM2, kind: periodic, period_s: 5640, phase_s: 1315, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S1, kind: periodic, period_s: 5640, phase_s: 1628.333333333, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S2, kind: periodic, period_s: 5640, phase_s: 1941.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S3, kind: periodic, period_s: 5640, phase_s: 2255, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S4, kind: periodic, period_s: 5640, phase_s: 2568.333333333, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S5, kind: periodic, period_s: 5640, phase_s: 2881.666666667, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S6, kind: periodic, period_s: 5640, phase_s: 3195, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S7, kind: periodic, period_s: 5640, phase_s: 3508.333333333, duration_s: 300, startup_s: 0}
+  - {satellite: P2-S8, kind: periodic, period_s: 5640, phase_s: 3821.666666667, duration_s: 300, startup_s: 0}

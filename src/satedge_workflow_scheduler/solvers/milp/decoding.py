@@ -4,8 +4,8 @@ The decoder reads the values and nothing else: it does not know the constraints,
 judge the solution. The calendar of the new requests comes from the routing and the timing
 variables. A task runs on the satellite where its ``x`` is 1, from its start ``t``, and lasts its
 duration there. A data item crosses an arc where its ``χ`` is 1, from its start ``ξ``, and lasts
-the transmission time. The calendar of the committed requests is copied from the instance: the
-model keeps it fixed, and copying it avoids the rounding of the solver.
+the transmission time. The committed requests are not in the model: their calendar is copied
+from the instance, and they are accepted with the delivery of that calendar.
 
 The delivery of an accepted request is read from the calendar, as the checker does: the arrival of
 its final output at the ground station. A rejection is read from ``ρ``.
@@ -96,8 +96,6 @@ def _schedule(
 
     executions: list[TaskExecution] = []
     for i in data.tasks:
-        if data.is_committed(i.request_id):
-            continue
         for s in data.satellites:
             if _value(variables.x(i, s), values) > _BINARY_THRESHOLD:
                 start = _instant(values.get(variables.t(i), 0.0))
@@ -117,8 +115,6 @@ def _schedule(
     starts = model.families.get(TransmissionStarts)
     routing = model.families.get(RoutingVariables)
     for a in data.data:
-        if data.is_committed(a.request_id):
-            continue
         for e in data.arc_ids:
             if _value(routing.chi(a, e), values) <= _BINARY_THRESHOLD:
                 continue
@@ -149,10 +145,13 @@ def _outcomes(
 ) -> tuple[RequestOutcome, ...]:
     outcomes: list[RequestOutcome] = []
     routed = model.families.has(RoutingVariables)
-    for r in data.request_ids:
-        rejected = not data.is_committed(r) and (
-            _value(model.variables.rejection(r), values) > _BINARY_THRESHOLD
-        )
+    for request in instance.requests:
+        r = request.id
+        if instance.is_committed(r):
+            delivery = _delivery(instance, instance.committed, r)
+            outcomes.append(RequestOutcome(r, accepted=True, delivery_time=delivery))
+            continue
+        rejected = _value(model.variables.rejection(r), values) > _BINARY_THRESHOLD
         if rejected:
             reason = data.unrealizable_reason(r) or _MILP_REJECTION
             outcomes.append(RequestOutcome(r, accepted=False, rejection_reason=reason))

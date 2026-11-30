@@ -1,0 +1,18 @@
+# Epoca decisa all'istante 150 s del piano offline, che qui è 0.
+# R1 è già pianificata: del suo calendario resta ciò che non è finito, e il suo secondo task è in corso.
+# Il calcolo del piano dura 60 s: il piano raggiunge il piano orbitale 1 a 60 s e il 2 a 120 s;
+# prima di questi istanti nessun task o trasferimento nuovo può partire dai loro satelliti.
+schema_version: "2.0.0"
+horizon_s: 7050
+plan_release_s:
+  COM1: 60
+  P1-A: 60
+  P1-B: 60
+  COM2: 120
+  P2-A: 120
+  P2-B: 120
+committed:
+  executions:
+    - {request: R1, task: 1, satellite: COM1, start_s: 0, end_s: 39.016}  # in corso a t0
+  transfers:
+    - {request: R1, data: 2, source: COM1, target: GS, start_s: 2250, end_s: 2250.001}

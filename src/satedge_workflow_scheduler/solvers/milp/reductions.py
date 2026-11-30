@@ -137,7 +137,14 @@ class Reductions:
                 (a, b, e) for a, b in data.link_pairs for e in data.arc_ids
             ),
             plmm_satellites=sats,
-            plmm_data={v: data.data for v in sats},
+            plmm_data={
+                v: tuple(
+                    a
+                    for a in data.plmm_items
+                    if not data.is_fixed(a) or (a, v) in data.fixed_occupations
+                )
+                for v in sats
+            },
             plmm_order={},
         )
 
@@ -285,6 +292,9 @@ class _ExactBuilder:
         return self._ranges[a.request_id].links.get((a, e))
 
     def _stay(self, a: DataKey, v: NodeId) -> Span | None:
+        if self._data.is_fixed(a):
+            fixed = self._data.fixed_occupations.get((a, v))
+            return None if fixed is None else Span(*fixed)
         if a.request_id in self._excluded:
             return None
         return self._ranges[a.request_id].stays.get((a, v))
@@ -370,7 +380,7 @@ class _ExactBuilder:
     def _plmm_data(self) -> dict[NodeId, tuple[DataKey, ...]]:
         data = self._data
         return {
-            v: tuple(a for a in data.data if self._stay(a, v) is not None)
+            v: tuple(a for a in data.plmm_items if self._stay(a, v) is not None)
             for v in data.satellites
         }
 

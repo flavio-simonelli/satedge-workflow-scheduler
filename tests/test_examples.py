@@ -9,7 +9,7 @@ import pytest
 from satedge_workflow_scheduler.application import load_instance, solve
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
-SCENARIOS = sorted(EXAMPLES.glob("*/scenario*.yaml"))
+SCENARIOS = sorted(EXAMPLES.glob("**/scenario*.yaml"))
 
 
 def test_there_are_examples() -> None:
