@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
+from satedge_workflow_scheduler.application.files import load_result
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.io.results import load_result
 from satedge_workflow_scheduler.rules.feasibility import Violation, check
 
 

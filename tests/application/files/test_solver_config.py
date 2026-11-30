@@ -6,8 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from satedge_workflow_scheduler.io import DocumentError
-from satedge_workflow_scheduler.io.files import load_solver_config
+from satedge_workflow_scheduler.application import InvalidInputError, load_solver_config
 from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.config import LazyGroup, Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -62,32 +61,32 @@ def test_the_sequential_file_gives_the_heuristic_configuration(tmp_path: Path) -
 def test_a_level_that_does_not_exist_is_a_document_error(tmp_path: Path) -> None:
     text = MILP.replace("level: 6", "level: 2")
     level_file = _write(tmp_path, text)
-    with pytest.raises(DocumentError, match="milp.level"):
+    with pytest.raises(InvalidInputError, match="milp.level"):
         load_solver_config(level_file)
 
 
 def test_the_milp_method_needs_its_section(tmp_path: Path) -> None:
     text = 'schema_version: "1.0.0"\nmethod: milp\n'
     section_file = _write(tmp_path, text)
-    with pytest.raises(DocumentError, match="needs a 'milp' section"):
+    with pytest.raises(InvalidInputError, match="needs a 'milp' section"):
         load_solver_config(section_file)
 
 
 def test_an_unknown_lazy_group_is_rejected(tmp_path: Path) -> None:
     text = MILP.replace("lazy: [plmm]", "lazy: [colour]")
     colour_file = _write(tmp_path, text)
-    with pytest.raises(DocumentError, match="colour"):
+    with pytest.raises(InvalidInputError, match="colour"):
         load_solver_config(colour_file)
 
 
 def test_an_unknown_method_is_rejected_with_its_field(tmp_path: Path) -> None:
     method_file = _write(tmp_path, 'schema_version: "1.0.0"\nmethod: genetic\n')
-    with pytest.raises(DocumentError, match=r"method"):
+    with pytest.raises(InvalidInputError, match=r"method"):
         load_solver_config(method_file)
 
 
 def test_limits_are_rejected_for_the_sequential_heuristic(tmp_path: Path) -> None:
     text = 'schema_version: "1.0.0"\nmethod: sequential\nlimits: {time_limit_s: 10}\n'
     limits_file = _write(tmp_path, text)
-    with pytest.raises(DocumentError, match="limits apply to method 'milp' only"):
+    with pytest.raises(InvalidInputError, match="limits apply to method 'milp' only"):
         load_solver_config(limits_file)

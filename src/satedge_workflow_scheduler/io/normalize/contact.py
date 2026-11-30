@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from satedge_workflow_scheduler.io.documents import ContactPlanDoc, InstanceDoc
 from satedge_workflow_scheduler.io.errors import DocumentError
-from satedge_workflow_scheduler.io.translate.instance import explicit_topology
+from satedge_workflow_scheduler.io.normalize.explicit import explicit_topology
 
 
 def apply_contact_plan(doc: InstanceDoc, plan: ContactPlanDoc) -> InstanceDoc:

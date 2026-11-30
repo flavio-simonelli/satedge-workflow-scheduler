@@ -6,7 +6,7 @@ Legenda: `<|..` implementa (per i `Protocol` anche solo strutturalmente), `<|--`
 
 ## 0. Pacchetti e dipendenze principali
 
-Non sono disegnate le dipendenze verso `common` e `domain`, usate quasi ovunque.
+Non sono disegnate le dipendenze verso `common` e `domain`, usate quasi ovunque. Fa eccezione `io`, che non dipende da `domain`: conosce solo i documenti dei file.
 
 ```mermaid
 flowchart TD
@@ -14,8 +14,6 @@ flowchart TD
     application --> io
     application --> solvers
     application --> rules
-    io --> solvers
-    io --> rules
     solvers --> rules
     rules --> domain
     domain --> common
@@ -399,4 +397,4 @@ classDiagram
 
 Le violazioni vengono da `check()` in `rules.feasibility`. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
 
-I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. `io/translate` li converte da e verso il dominio.
+I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. `io/normalize` li trasforma in altri documenti (anello espanso, piano dei contatti, scadenze di default). `application/mapping` li converte da e verso il dominio, le configurazioni dei solver e i risultati.

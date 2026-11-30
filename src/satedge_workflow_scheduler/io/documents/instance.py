@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field, field_validator
 
-from satedge_workflow_scheduler.domain.requests import Priority
 from satedge_workflow_scheduler.io.documents.base import (
     SCHEMA_VERSION,
     Document,
     check_schema_version,
 )
 from satedge_workflow_scheduler.io.documents.topology import TopologyDoc
+
+type PriorityName = Literal["urgent", "non_urgent"]
+"""The priority class of a request, as written in the file."""
 
 
 class PriorityClassDoc(Document):
@@ -30,7 +34,7 @@ class RequestDoc(Document):
     """A request: a pipeline of tasks on the raw data of an origin satellite."""
 
     id: str
-    priority: Priority
+    priority: PriorityName
     origin: str
     release_s: float
     deadline_s: float | None = None
@@ -38,10 +42,10 @@ class RequestDoc(Document):
     tasks: list[TaskDoc] = Field(min_length=1)
 
 
-def _default_priority_classes() -> dict[Priority, PriorityClassDoc]:
+def _default_priority_classes() -> dict[PriorityName, PriorityClassDoc]:
     return {
-        Priority.URGENT: PriorityClassDoc(max_delivery_s=7200.0),
-        Priority.NON_URGENT: PriorityClassDoc(max_delivery_s=25200.0),
+        "urgent": PriorityClassDoc(max_delivery_s=7200.0),
+        "non_urgent": PriorityClassDoc(max_delivery_s=25200.0),
     }
 
 
@@ -67,7 +71,7 @@ class InstanceDoc(Document):
     ground_station: str = "GS"
     hpc_rate_gbps: float = 1.0
     horizon_s: float | None = None
-    priority_classes: dict[Priority, PriorityClassDoc] = Field(
+    priority_classes: dict[PriorityName, PriorityClassDoc] = Field(
         default_factory=_default_priority_classes
     )
     topology: TopologyDoc

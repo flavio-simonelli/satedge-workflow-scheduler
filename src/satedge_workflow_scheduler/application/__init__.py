@@ -9,6 +9,7 @@ only the errors of :mod:`.errors`.
 - :mod:`.configuration`: the solver configuration, from a file and the options of a client.
 - :mod:`.summary`: the figures of a solve, ready to be shown.
 - :mod:`.files`: read and write instances, epoch states, solver configurations and results.
+- :mod:`.mapping`: translate the documents of the files into the domain, and back.
 - :mod:`.schemas`: the JSON Schema of each kind of file.
 - :mod:`.errors`: the errors a client receives.
 """

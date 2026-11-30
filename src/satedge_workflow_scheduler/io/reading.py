@@ -1,4 +1,4 @@
-"""Reading of a YAML file into a document, with errors that name the file and the field."""
+"""Reading of YAML and JSON files into documents, with errors that name the file and the field."""
 
 from __future__ import annotations
 
@@ -46,3 +46,16 @@ def _location(loc: tuple[int | str, ...]) -> str:
         else:
             text = part
     return text or "(document)"
+
+
+def read_json_document[Doc: BaseModel](path: Path, model: type[Doc]) -> Doc:
+    """The document of type ``model`` in the JSON file at ``path``.
+
+    Raises:
+        DocumentError: If the file cannot be read, is not valid JSON, or does not match ``model``.
+    """
+    text = read_text(path)
+    try:
+        return model.model_validate_json(text)
+    except ValidationError as error:
+        raise DocumentError(describe_validation_error(path, error)) from error

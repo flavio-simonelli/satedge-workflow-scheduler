@@ -8,8 +8,12 @@ from pathlib import Path
 import pytest
 from sample import sample_instance
 
-from satedge_workflow_scheduler.io import DocumentError
-from satedge_workflow_scheduler.io.results import read_result, write_result
+from satedge_workflow_scheduler.application import (
+    InvalidInputError,
+    Result,
+    read_result,
+    save_result,
+)
 from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.run import SolverRun
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -25,7 +29,7 @@ def test_the_file_holds_the_schedule_the_outcomes_and_the_violations(
 ) -> None:
     run = _run()
     file = tmp_path / "out" / "result.json"
-    write_result(file, sample_instance(), run, DeadlineMode.HARD, ())
+    save_result(Result(sample_instance(), run, DeadlineMode.HARD, ()), file)
 
     data = json.loads(file.read_text(encoding="utf-8"))
     assert data["status"] == "feasible"
@@ -41,7 +45,7 @@ def test_the_file_holds_the_schedule_the_outcomes_and_the_violations(
 def test_reading_the_file_gives_back_the_same_solution(tmp_path: Path) -> None:
     run = _run()
     file = tmp_path / "result.json"
-    write_result(file, sample_instance(), run, DeadlineMode.HARD, ())
+    save_result(Result(sample_instance(), run, DeadlineMode.HARD, ()), file)
 
     back = read_result(file)
     assert back.status is run.solution.status
@@ -65,7 +69,7 @@ def test_a_rejected_request_keeps_its_reason_through_the_file(tmp_path: Path) ->
     impossible = dataclasses.replace(instance, requests=endless)
     run = SequentialSolver(SequentialConfig()).run(impossible)
     file = tmp_path / "result.json"
-    write_result(file, impossible, run, DeadlineMode.HARD, ())
+    save_result(Result(impossible, run, DeadlineMode.HARD, ()), file)
 
     back = read_result(file)
     outcome = next(o for o in back.outcomes if o.request_id == "r1")
@@ -78,5 +82,5 @@ def test_a_rejected_request_keeps_its_reason_through_the_file(tmp_path: Path) ->
 def test_a_file_that_is_not_a_result_is_a_document_error(tmp_path: Path) -> None:
     file = tmp_path / "bad.json"
     file.write_text('{"instance": "x"}', encoding="utf-8")
-    with pytest.raises(DocumentError):
+    with pytest.raises(InvalidInputError):
         read_result(file)

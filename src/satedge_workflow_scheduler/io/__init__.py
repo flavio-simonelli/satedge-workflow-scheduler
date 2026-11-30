@@ -1,19 +1,34 @@
-"""Input and output files: YAML documents and their translation into domain objects."""
+"""Input and output files: the documents that mirror them, and their reading and writing.
+
+This package knows only documents: it does not know the domain. The application translates
+documents into domain objects and back.
+
+- :mod:`.documents`: the shape of each file, checked on reading.
+- :mod:`.reading`, :mod:`.writing`: documents from and to YAML and JSON files.
+- :mod:`.normalize`: the shorthands of the format (ring, contact plan, default deadlines)
+  written out, from document to document.
+"""
 
 from satedge_workflow_scheduler.io.errors import DocumentAccessError, DocumentError
-from satedge_workflow_scheduler.io.files import (
-    load_instance,
-    load_online_state,
-    load_solver_config,
+from satedge_workflow_scheduler.io.normalize import (
+    apply_contact_plan,
+    explicit_document,
+    explicit_topology,
 )
-from satedge_workflow_scheduler.io.writer import write_instance, write_online_state
+from satedge_workflow_scheduler.io.reading import read_document, read_json_document
+from satedge_workflow_scheduler.io.writing import (
+    write_json_document,
+    write_yaml_document,
+)
 
 __all__ = [
     "DocumentAccessError",
     "DocumentError",
-    "load_instance",
-    "load_online_state",
-    "load_solver_config",
-    "write_instance",
-    "write_online_state",
+    "apply_contact_plan",
+    "explicit_document",
+    "explicit_topology",
+    "read_document",
+    "read_json_document",
+    "write_json_document",
+    "write_yaml_document",
 ]

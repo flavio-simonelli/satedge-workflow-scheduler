@@ -3,6 +3,8 @@
 - An interface only reads its input, calls the application, and writes its output: it imports
   nothing of the package but :mod:`application` and its own modules.
 - The domain is the innermost layer: it imports nothing of the package but :mod:`common`.
+- The files know only their documents: :mod:`io` imports nothing of the package but
+  :mod:`common`; the application translates the documents into the domain.
 """
 
 from __future__ import annotations
@@ -67,5 +69,13 @@ def test_the_domain_imports_only_common(file: Path) -> None:
         m
         for m in _imports_of_the_package(file)
         if _layer(m) not in {"common", "domain"}
+    }
+    assert not outside, f"{file.relative_to(ROOT)} imports {sorted(outside)}"
+
+
+@pytest.mark.parametrize("file", _files("io"), ids=lambda f: str(f.relative_to(ROOT)))
+def test_the_files_import_only_common(file: Path) -> None:
+    outside = {
+        m for m in _imports_of_the_package(file) if _layer(m) not in {"common", "io"}
     }
     assert not outside, f"{file.relative_to(ROOT)} imports {sorted(outside)}"

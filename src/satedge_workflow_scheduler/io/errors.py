@@ -1,7 +1,8 @@
 """Errors of the input and output files.
 
-Every error that leaves :mod:`satedge_workflow_scheduler.io` is a :class:`DocumentError`: the
-errors of the domain met while translating a file are wrapped in it, with the name of the file.
+Every error that leaves :mod:`satedge_workflow_scheduler.io` is a :class:`DocumentError`. The
+application raises it too, with the name of the file, when it translates a document that
+describes data the domain rejects.
 """
 
 from __future__ import annotations

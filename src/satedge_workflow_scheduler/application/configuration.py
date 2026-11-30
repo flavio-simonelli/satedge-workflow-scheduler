@@ -11,12 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
+from satedge_workflow_scheduler.application.files import load_solver_config
 from satedge_workflow_scheduler.application.result import SolverConfig
 from satedge_workflow_scheduler.application.usecases.solve import (
     MILP_CONFIG,
     SEQUENTIAL_CONFIG,
 )
-from satedge_workflow_scheduler.io.files import load_solver_config
 from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.errors import SolverConfigError
 from satedge_workflow_scheduler.solvers.milp.backends.ports import SolveParams

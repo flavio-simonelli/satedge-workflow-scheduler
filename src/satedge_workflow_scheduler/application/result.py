@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
+from satedge_workflow_scheduler.application.mapping.result import result_document
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Solution
-from satedge_workflow_scheduler.io.results import write_result
+from satedge_workflow_scheduler.io import write_json_document
 from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.rules.feasibility import Violation
 from satedge_workflow_scheduler.solvers.milp.config import MilpConfig
@@ -53,4 +54,7 @@ def save_result(result: Result, path: str | Path) -> None:
     Raises:
         FileAccessError: If the file cannot be written.
     """
-    write_result(path, result.instance, result.run, result.deadline, result.violations)
+    document = result_document(
+        result.instance.name, result.run, result.deadline, result.violations
+    )
+    write_json_document(Path(path), document)

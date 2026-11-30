@@ -11,6 +11,7 @@ from satedge_workflow_scheduler.io.documents.contact import (
 from satedge_workflow_scheduler.io.documents.instance import (
     InstanceDoc,
     PriorityClassDoc,
+    PriorityName,
     RequestDoc,
     TaskDoc,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "PeriodicHpcDoc",
     "PlaneDoc",
     "PriorityClassDoc",
+    "PriorityName",
     "RequestDoc",
     "RequestResultDoc",
     "ResultDoc",

@@ -7,10 +7,14 @@ from pathlib import Path
 
 import pytest
 
+from satedge_workflow_scheduler.application import (
+    InvalidInputError,
+    Result,
+    load_instance,
+    save_result,
+)
 from satedge_workflow_scheduler.domain.network import WindowedAvailability
-from satedge_workflow_scheduler.io import DocumentError, load_instance
 from satedge_workflow_scheduler.io.documents import ResultDoc
-from satedge_workflow_scheduler.io.results import write_result
 from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.run import SolverRun
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -81,7 +85,7 @@ def test_a_contact_plan_for_a_missing_link_is_rejected(tmp_path: Path) -> None:
     plan = PLAN.replace("a: G", "a: S1").replace("b: S2", "b: G")
     instance_file = _write(tmp_path, "instance.yaml", OPEN)
     contact_file = _write(tmp_path, "contact.yaml", plan)
-    with pytest.raises(DocumentError, match="no link S1-G"):
+    with pytest.raises(InvalidInputError, match="no link S1-G"):
         load_instance(instance_file, contact_plan=contact_file)
 
 
@@ -92,7 +96,7 @@ def test_a_link_windowed_in_both_files_is_rejected(tmp_path: Path) -> None:
     )
     instance_file = _write(tmp_path, "instance.yaml", windowed)
     contact_file = _write(tmp_path, "contact.yaml", PLAN)
-    with pytest.raises(DocumentError, match="windowed in the instance"):
+    with pytest.raises(InvalidInputError, match="windowed in the instance"):
         load_instance(instance_file, contact_plan=contact_file)
 
 
@@ -124,8 +128,9 @@ def test_the_committed_calendar_comes_from_a_saved_result_and_its_filter(
 ) -> None:
     instance = load_instance(_write(tmp_path, "instance.yaml", OPEN))
     run: SolverRun = SequentialSolver(SequentialConfig()).run(instance)
-    write_result(
-        tmp_path / "results" / "epoch1.json", instance, run, DeadlineMode.HARD, ()
+    save_result(
+        Result(instance, run, DeadlineMode.HARD, ()),
+        tmp_path / "results" / "epoch1.json",
     )
     assert ResultDoc.model_validate_json(
         (tmp_path / "results" / "epoch1.json").read_text(encoding="utf-8")
@@ -161,5 +166,5 @@ committed:
 """,
     )
     instance_file = _write(tmp_path, "instance.yaml", OPEN)
-    with pytest.raises(DocumentError, match="either 'result' or inline"):
+    with pytest.raises(InvalidInputError, match="either 'result' or inline"):
         load_instance(instance_file, online=online)

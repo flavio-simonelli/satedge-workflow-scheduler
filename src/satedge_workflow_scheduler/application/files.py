@@ -1,19 +1,48 @@
 """Reading and writing of the files of the scheduler: instances, epoch states, solver configurations
 and results.
 
-They delegate to :mod:`satedge_workflow_scheduler.io`, and raise the errors of the application.
+Each file is read as a document by :mod:`satedge_workflow_scheduler.io`, then translated into the
+domain by :mod:`.mapping`; writing goes the other way. The errors are those of the application.
 """
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Callable
 from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
+from satedge_workflow_scheduler.application.mapping import (
+    deadline_from_document,
+    instance_document,
+    instance_from_document,
+    online_document,
+    plan_release_from_document,
+    schedule_from_documents,
+    solution_from_document,
+    solver_config_from_document,
+)
 from satedge_workflow_scheduler.application.result import SolverConfig
+from satedge_workflow_scheduler.common.errors import SchedulerError
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.solution import Schedule, Solution
-from satedge_workflow_scheduler.io import files, results, writer
+from satedge_workflow_scheduler.io import (
+    DocumentError,
+    apply_contact_plan,
+    explicit_document,
+    read_document,
+    read_json_document,
+    write_yaml_document,
+)
+from satedge_workflow_scheduler.io.documents import (
+    ContactPlanDoc,
+    InstanceDoc,
+    OnlineDoc,
+    ResultDoc,
+    SolverDoc,
+)
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 
 
 @translate_errors
@@ -26,24 +55,73 @@ def load_instance(
     """The instance described by the YAML file at ``path``.
 
     ``contact_plan`` gives the visibility windows of the windowed links, and ``online`` the state
-    of a planning epoch.
+    of a planning epoch: the plan release of the satellites it lists, and the committed calendar.
+    The name of the instance is the name of the file, unless the file gives one.
 
     Raises:
         FileAccessError: If a file does not exist or cannot be read.
         InvalidInputError: If a file does not match its format or describes an invalid instance;
             the message names the file and the field.
     """
-    return files.load_instance(path, contact_plan=contact_plan, online=online)
+    file = Path(path)
+    doc = read_document(file, InstanceDoc)
+    if not doc.name:
+        doc = doc.model_copy(update={"name": file.stem})
+    plan = (
+        None
+        if contact_plan is None
+        else read_document(Path(contact_plan), ContactPlanDoc)
+    )
+    state = None if online is None else load_online_state(online)
+
+    def translate() -> ProblemInstance:
+        explicit = explicit_document(doc)
+        if plan is not None:
+            explicit = apply_contact_plan(explicit, plan)
+        instance = instance_from_document(explicit)
+        if state is None:
+            return instance
+        release, committed = state
+        return dataclasses.replace(
+            instance,
+            plan_release={**instance.plan_release, **release},
+            committed=committed,
+        )
+
+    return _naming(file, translate)
 
 
 @translate_errors
 def load_online_state(path: str | Path) -> tuple[dict[NodeId, float], Schedule]:
     """The plan release of the satellites and the committed calendar of the file at ``path``.
 
+    A committed result is read from the file it names, relative to this file; the calendar is
+    restricted to the requests the file lists, if it lists any.
+
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
-    return files.load_online_state(path)
+    file = Path(path)
+    doc = read_document(file, OnlineDoc)
+    committed = doc.committed
+    stored = (
+        None
+        if committed.result is None
+        else read_result(file.parent / committed.result)
+    )
+
+    def translate() -> tuple[dict[NodeId, float], Schedule]:
+        if stored is None:
+            schedule = schedule_from_documents(
+                committed.executions, committed.transfers
+            )
+        else:
+            schedule = stored.schedule
+        if committed.requests is not None:
+            schedule = schedule.restricted_to(committed.requests)
+        return plan_release_from_document(doc), schedule
+
+    return _naming(file, translate)
 
 
 @translate_errors
@@ -53,7 +131,9 @@ def load_solver_config(path: str | Path) -> SolverConfig:
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
-    return files.load_solver_config(path)
+    file = Path(path)
+    doc = read_document(file, SolverDoc)
+    return _naming(file, lambda: solver_config_from_document(doc))
 
 
 @translate_errors
@@ -63,18 +143,36 @@ def read_result(path: str | Path) -> Solution:
     Raises:
         FileAccessError, InvalidInputError: As :func:`load_instance`.
     """
-    return results.read_result(path)
+    return load_result(path)[0]
+
+
+@translate_errors
+def load_result(path: str | Path) -> tuple[Solution, DeadlineMode]:
+    """The solution stored in the JSON result file at ``path``, and the deadline mode it was
+    found with.
+
+    Raises:
+        FileAccessError, InvalidInputError: As :func:`load_instance`.
+    """
+    file = Path(path)
+    doc = read_json_document(file, ResultDoc)
+    return _naming(
+        file, lambda: (solution_from_document(doc), deadline_from_document(doc))
+    )
 
 
 @translate_errors
 def write_instance(path: str | Path, instance: ProblemInstance) -> None:
     """Write ``instance`` as a YAML file at ``path``, creating its folder.
 
+    The instance is written explicit: its windows are written in full, so the file needs no
+    contact plan to be read back.
+
     Raises:
         FileAccessError: If the file cannot be written.
         InvalidInputError: If the instance cannot be described by the file format.
     """
-    writer.write_instance(path, instance)
+    write_yaml_document(Path(path), instance_document(instance))
 
 
 @translate_errors
@@ -84,4 +182,13 @@ def write_online_state(path: str | Path, instance: ProblemInstance) -> None:
     Raises:
         FileAccessError: If the file cannot be written.
     """
-    writer.write_online_state(path, instance)
+    write_yaml_document(Path(path), online_document(instance))
+
+
+def _naming[T](file: Path, translate: Callable[[], T]) -> T:
+    """The value of ``translate``, with the name of ``file`` on the errors of the data it
+    reads: the domain may reject what the document describes."""
+    try:
+        return translate()
+    except (SchedulerError, ValueError) as error:
+        raise DocumentError(f"{file}: {error}") from error

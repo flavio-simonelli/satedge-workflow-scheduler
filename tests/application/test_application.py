@@ -8,9 +8,8 @@ import pytest
 from sample import sample_instance
 
 import satedge_workflow_scheduler as scheduler
+from satedge_workflow_scheduler.application import read_result, write_instance
 from satedge_workflow_scheduler.domain.solution import SolveStatus
-from satedge_workflow_scheduler.io import write_instance
-from satedge_workflow_scheduler.io.results import read_result
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 
