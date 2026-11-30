@@ -27,10 +27,13 @@ class Task:
             PLMM and to write the output into it: see :meth:`Request.hpc_duration`.
         output_size: Size in Gb of the data produced by the task, which is the input of the
             next task or, for the last task, the final output (> 0).
+        memory: Memory of the HPC the task needs, in Gb (> 0): it runs only on a satellite
+            whose HPC has at least this much.
     """
 
     execution_time: float
     output_size: float
+    memory: float
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.execution_time) and self.execution_time > 0):
@@ -40,6 +43,10 @@ class Task:
         if not (math.isfinite(self.output_size) and self.output_size > 0):
             raise InstanceError(
                 f"task output size must be finite and > 0, got {self.output_size}"
+            )
+        if not (math.isfinite(self.memory) and self.memory > 0):
+            raise InstanceError(
+                f"task memory must be finite and > 0, got {self.memory}"
             )
 
 
@@ -88,6 +95,10 @@ class Request:
     def data_sizes(self) -> tuple[float, ...]:
         """Sizes in Gb of the data of the request: raw input, intermediate data, final output."""
         return (self.raw_size, *(task.output_size for task in self.tasks))
+
+    def fits(self, task_index: int, satellite: Satellite) -> bool:
+        """Whether task ``task_index`` fits the memory of the HPC of ``satellite``."""
+        return satellite.can_host(self.tasks[task_index].memory)
 
     def hpc_duration(self, task_index: int, satellite: Satellite) -> float:
         """Time in seconds for which task ``task_index`` occupies the HPC of ``satellite``.

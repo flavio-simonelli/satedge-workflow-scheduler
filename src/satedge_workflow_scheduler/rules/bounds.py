@@ -143,7 +143,7 @@ def request_bounds(
     )
     ea = _earliest_availability(instance, request, durations, eps)
     la = _latest_availability(instance, request, durations, limit, eps)
-    es, lc, compatible = _task_bounds(instance, durations, ea, la, eps)
+    es, lc, compatible = _task_bounds(instance, request, durations, ea, la, eps)
     return RequestBounds(request.id, limit, ea, la, es, lc, compatible)
 
 
@@ -205,6 +205,7 @@ def _latest_availability(
 
 def _task_bounds(
     instance: ProblemInstance,
+    request: Request,
     durations: tuple[NodeTimes, ...],
     ea: tuple[NodeTimes, ...],
     la: tuple[NodeTimes, ...],
@@ -214,7 +215,10 @@ def _task_bounds(
     tuple[NodeTimes, ...],
     tuple[Mapping[NodeId, Mapping[int, TimeWindow]], ...],
 ]:
-    """``ES``, ``LC`` and the compatible windows of every task on every satellite."""
+    """``ES``, ``LC`` and the compatible windows of every task on every satellite.
+
+    A task has no compatible window on a satellite whose HPC memory it does not fit.
+    """
     es_all: list[NodeTimes] = []
     lc_all: list[NodeTimes] = []
     compatible_all: list[Mapping[NodeId, Mapping[int, TimeWindow]]] = []
@@ -227,11 +231,15 @@ def _task_bounds(
             ready = max(ea[k][s.id], instance.release_of(s.id))
             es[s.id] = _ef(s.hpc_windows, ready, d, eps) - d
             lc[s.id] = _ls(s.hpc_windows, la[k + 1][s.id], d, eps) + d
-            compatible[s.id] = {
-                index: w
-                for index, w in enumerate(s.hpc_windows)
-                if min(lc[s.id], w.end) - max(es[s.id], w.start) >= d - eps
-            }
+            compatible[s.id] = (
+                {
+                    index: w
+                    for index, w in enumerate(s.hpc_windows)
+                    if min(lc[s.id], w.end) - max(es[s.id], w.start) >= d - eps
+                }
+                if request.fits(k, s)
+                else {}
+            )
         es_all.append(es)
         lc_all.append(lc)
         compatible_all.append(compatible)

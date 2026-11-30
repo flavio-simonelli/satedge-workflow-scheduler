@@ -57,6 +57,7 @@ class Constraint(StrEnum):
     RELEASE = "(4) release of the raw data"
     COMPUTING_WINDOW = "(5)-(7) computing window"
     HPC_OVERLAP = "(8)-(10) one task at a time on an HPC"
+    HPC_MEMORY = "HPC memory: the task fits the memory of the HPC"
     PATH = "(11)-(13) data path"
     TRANSMISSION_TIME = "transmission time: the transfer lasts D_{a,e}"
     AFTER_PRODUCER = "(14a) transmission after the producer"
@@ -243,6 +244,13 @@ def _tasks(s: _Schedule) -> Iterator[Violation]:
                 )
                 continue
             satellite = network.satellite(e.satellite)
+            if not request.fits(k, satellite):
+                yield Violation(
+                    Constraint.HPC_MEMORY,
+                    request.id,
+                    f"task {k} needs {request.tasks[k].memory} Gb of HPC memory, "
+                    f"{e.satellite} has {satellite.hpc_memory_capacity}",
+                )
             duration = request.hpc_duration(k, satellite)
             if not math.isclose(e.end - e.start, duration, abs_tol=s.eps):
                 yield Violation(

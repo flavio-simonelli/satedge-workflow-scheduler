@@ -32,7 +32,7 @@ def _reason(request: Request, instance: ProblemInstance, limit: float) -> str | 
 
 def _instance(*requests: Request, window: float = 200.0) -> ProblemInstance:
     satellites = [
-        Satellite(sid, 10.0, 1.0, WindowSet((TimeWindow(0.0, window),)))
+        Satellite(sid, 10.0, 1.0, 8.0, WindowSet((TimeWindow(0.0, window),)))
         for sid in ("S1", "S2")
     ]
     network = Network(
@@ -60,7 +60,7 @@ def _request(rid: str = "r", release: float = 0.0, deadline: float = 100.0) -> R
         release=release,
         deadline=deadline,
         raw_size=2.0,
-        tasks=(Task(execution_time=10.0, output_size=3.0),),
+        tasks=(Task(execution_time=10.0, output_size=3.0, memory=1.0),),
     )
 
 

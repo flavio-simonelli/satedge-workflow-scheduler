@@ -84,22 +84,20 @@ def solve(
 
 @translate_errors
 def solve_file(
-    instance_path: str | Path,
+    scenario: str | Path,
     *,
-    contact_plan: str | Path | None = None,
-    online: str | Path | None = None,
     solver: str | Path | None = None,
     output: str | Path | None = None,
     backend: BackendFactory | None = None,
 ) -> Result:
-    """Load an instance and solver configuration from files, solve, and optionally save.
+    """Load a scenario and a solver configuration from files, solve, and optionally save.
 
     Raises:
         FileAccessError: If a file cannot be read, or the result cannot be written.
         InvalidInputError: If a file is not valid.
         InfeasibleError, SolverUnavailableError, SolveFailedError: As :func:`solve`.
     """
-    instance = load_instance(instance_path, contact_plan=contact_plan, online=online)
+    instance = load_instance(scenario)
     config = None if solver is None else load_solver_config(solver)
     result = solve(instance, config, backend=backend)
     if output is not None:

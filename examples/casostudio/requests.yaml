@@ -1,0 +1,13 @@
+# Le richieste del caso di studio, in ordine FIFO.
+# La scadenza è assoluta: rilascio più 2 h per le urgenti, 7 h per le altre.
+# Memoria richiesta dai task (memory_gb): valore di prova, da confermare.
+schema_version: "2.0.0"
+requests:
+  - {id: R1, priority: urgent, origin: P1-S3, release_s: 0, deadline_s: 7200, raw_size_gb: 8, tasks: [{execution_s: 120, output_size_gb: 0.5, memory_gb: 4}, {execution_s: 90, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R2, priority: non_urgent, origin: P2-S5, release_s: 300, deadline_s: 25500, raw_size_gb: 12, tasks: [{execution_s: 150, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R3, priority: urgent, origin: P1-S7, release_s: 900, deadline_s: 8100, raw_size_gb: 6, tasks: [{execution_s: 100, output_size_gb: 0.3, memory_gb: 4}, {execution_s: 80, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R4, priority: non_urgent, origin: P2-S2, release_s: 1500, deadline_s: 26700, raw_size_gb: 10, tasks: [{execution_s: 140, output_size_gb: 1.2, memory_gb: 4}, {execution_s: 60, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R5, priority: urgent, origin: P2-S6, release_s: 2400, deadline_s: 9600, raw_size_gb: 4, tasks: [{execution_s: 110, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R6, priority: non_urgent, origin: P1-S5, release_s: 3600, deadline_s: 28800, raw_size_gb: 9, tasks: [{execution_s: 130, output_size_gb: 0.8, memory_gb: 4}, {execution_s: 90, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R7, priority: urgent, origin: P2-S8, release_s: 5000, deadline_s: 12200, raw_size_gb: 7, tasks: [{execution_s: 100, output_size_gb: 0.2, memory_gb: 4}, {execution_s: 70, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R8, priority: non_urgent, origin: P1-S2, release_s: 7000, deadline_s: 32200, raw_size_gb: 11, tasks: [{execution_s: 160, output_size_gb: 0.001, memory_gb: 4}]}

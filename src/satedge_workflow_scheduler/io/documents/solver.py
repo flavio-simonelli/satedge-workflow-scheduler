@@ -4,13 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 
-from satedge_workflow_scheduler.io.documents.base import (
-    SCHEMA_VERSION,
-    Document,
-    check_schema_version,
-)
+from satedge_workflow_scheduler.io.documents.base import Document, FileDocument
 
 
 class StrengtheningDoc(Document):
@@ -48,11 +44,10 @@ class LimitsDoc(Document):
     memory_limit_gb: float | None = None
 
 
-class SolverDoc(Document):
+class SolverDoc(FileDocument):
     """The solver file: which method to run, and its settings.
 
     Attributes:
-        schema_version: Version of the format, ``major.minor.patch``.
         method: ``milp`` needs the ``milp`` section; ``sequential`` uses ``sequential``.
         deadline: ``hard`` rejects the requests that miss their deadline; ``soft`` serves them
             all and penalises the lateness.
@@ -62,18 +57,12 @@ class SolverDoc(Document):
         verbose: Whether the solver writes its log.
     """
 
-    schema_version: str = SCHEMA_VERSION
     method: Literal["milp", "sequential"]
     deadline: Literal["hard", "soft"] = "hard"
     milp: MilpDoc | None = None
     sequential: SequentialSettingsDoc = Field(default_factory=SequentialSettingsDoc)
     limits: LimitsDoc = Field(default_factory=LimitsDoc)
     verbose: bool = False
-
-    @field_validator("schema_version")
-    @classmethod
-    def _same_major(cls, value: str) -> str:
-        return check_schema_version(value)
 
     @model_validator(mode="after")
     def _method_has_its_section(self) -> SolverDoc:

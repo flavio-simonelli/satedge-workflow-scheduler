@@ -8,7 +8,7 @@ only the errors of :mod:`.errors`.
 - :mod:`.result`: the outcome of a solve, and how to save it.
 - :mod:`.configuration`: the solver configuration, from a file and the options of a client.
 - :mod:`.summary`: the figures of a solve, ready to be shown.
-- :mod:`.files`: read and write instances, epoch states, solver configurations and results.
+- :mod:`.files`: read and write scenarios, solver configurations and results.
 - :mod:`.mapping`: translate the documents of the files into the domain, and back.
 - :mod:`.schemas`: the JSON Schema of each kind of file.
 - :mod:`.errors`: the errors a client receives.
@@ -32,11 +32,9 @@ from satedge_workflow_scheduler.application.errors import (
 )
 from satedge_workflow_scheduler.application.files import (
     load_instance,
-    load_online_state,
     load_solver_config,
     read_result,
-    write_instance,
-    write_online_state,
+    write_scenario,
 )
 from satedge_workflow_scheduler.application.result import (
     Result,
@@ -78,13 +76,11 @@ __all__ = [
     "configure_solver",
     "json_schemas",
     "load_instance",
-    "load_online_state",
     "load_solver_config",
     "read_result",
     "save_result",
     "solve",
     "solve_file",
     "summarize",
-    "write_instance",
-    "write_online_state",
+    "write_scenario",
 ]

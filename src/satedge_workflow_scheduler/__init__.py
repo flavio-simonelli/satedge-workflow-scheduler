@@ -6,7 +6,7 @@ here, with the errors they raise::
     from satedge_workflow_scheduler import ApplicationError, load_instance, save_result, solve
 
     try:
-        instance = load_instance("instance.yaml")
+        instance = load_instance("scenario.yaml")
         result = solve(instance)
         save_result(result, "result.json")
     except ApplicationError as error:
@@ -31,15 +31,13 @@ from satedge_workflow_scheduler.application import (
     configure_solver,
     json_schemas,
     load_instance,
-    load_online_state,
     load_solver_config,
     read_result,
     save_result,
     solve,
     solve_file,
     summarize,
-    write_instance,
-    write_online_state,
+    write_scenario,
 )
 
 __all__ = [
@@ -60,13 +58,11 @@ __all__ = [
     "configure_solver",
     "json_schemas",
     "load_instance",
-    "load_online_state",
     "load_solver_config",
     "read_result",
     "save_result",
     "solve",
     "solve_file",
     "summarize",
-    "write_instance",
-    "write_online_state",
+    "write_scenario",
 ]

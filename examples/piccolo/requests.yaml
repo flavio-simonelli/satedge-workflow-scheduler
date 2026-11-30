@@ -1,0 +1,7 @@
+# Tre richieste, in ordine FIFO. Scadenze assolute: rilascio più 2 h per le urgenti, 7 h per le altre.
+# Memoria richiesta dai task (memory_gb): valore di prova, da confermare.
+schema_version: "2.0.0"
+requests:
+  - {id: R1, priority: urgent, origin: P1-A, release_s: 0, deadline_s: 7200, raw_size_gb: 4, tasks: [{execution_s: 120, output_size_gb: 0.5, memory_gb: 4}, {execution_s: 60, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R2, priority: non_urgent, origin: P2-B, release_s: 200, deadline_s: 25400, raw_size_gb: 6, tasks: [{execution_s: 150, output_size_gb: 0.001, memory_gb: 4}]}
+  - {id: R3, priority: urgent, origin: P2-A, release_s: 400, deadline_s: 7600, raw_size_gb: 3, tasks: [{execution_s: 90, output_size_gb: 0.001, memory_gb: 4}]}

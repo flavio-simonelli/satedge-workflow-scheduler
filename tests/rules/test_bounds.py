@@ -34,8 +34,8 @@ def _instance(
     plan_release: dict[NodeId, float] | None = None,
     s1_windows: tuple[TimeWindow, ...] = (TimeWindow(0.0, 50.0),),
 ) -> ProblemInstance:
-    s1 = Satellite("S1", 10.0, 1.0, WindowSet(s1_windows))
-    s2 = Satellite("S2", 10.0, 1.0, WindowSet((TimeWindow(20.0, 60.0),)))
+    s1 = Satellite("S1", 10.0, 1.0, 8.0, WindowSet(s1_windows))
+    s2 = Satellite("S2", 10.0, 1.0, 8.0, WindowSet((TimeWindow(20.0, 60.0),)))
     contact = WindowedAvailability(WindowSet((TimeWindow(100.0, 200.0),)))
     network = Network(
         planes=(Plane(1, (s1,), "S1"), Plane(2, (s2,), "S2")),
@@ -53,7 +53,7 @@ def _instance(
         release=0.0,
         deadline=500.0,
         raw_size=2.0,
-        tasks=(Task(execution_time=10.0, output_size=1.0),),
+        tasks=(Task(execution_time=10.0, output_size=1.0, memory=1.0),),
     )
     return ProblemInstance(
         network=network,

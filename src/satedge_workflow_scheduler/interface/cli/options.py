@@ -10,16 +10,12 @@ type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 def add_instance_arguments(parser: argparse.ArgumentParser) -> None:
-    """The instance file, and the optional files that complete it."""
-    parser.add_argument("instance", type=Path, help="file YAML dell'istanza")
+    """The scenario file, which names the files of the instance."""
     parser.add_argument(
-        "-c", "--contact-plan", type=Path, help="file YAML del contact plan"
+        "scenario", type=Path, help="file dello scenario, che indica gli altri file"
     )
-    parser.add_argument("--online", type=Path, help="file YAML dello stato online")
 
 
 def load_instance_from(args: argparse.Namespace) -> application.ProblemInstance:
     """The instance named by the arguments of :func:`add_instance_arguments`."""
-    return application.load_instance(
-        args.instance, contact_plan=args.contact_plan, online=args.online
-    )
+    return application.load_instance(args.scenario)

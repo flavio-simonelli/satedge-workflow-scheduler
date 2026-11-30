@@ -11,17 +11,21 @@ from typing import Any
 from pydantic import BaseModel
 
 from satedge_workflow_scheduler.io.documents import (
-    ContactPlanDoc,
-    InstanceDoc,
-    OnlineDoc,
+    ConstellationDoc,
+    EpochDoc,
+    RequestsDoc,
     ResultDoc,
+    ScenarioDoc,
     SolverDoc,
+    TimelineDoc,
 )
 
 _DOCUMENTS: dict[str, type[BaseModel]] = {
-    "instance": InstanceDoc,
-    "contact_plan": ContactPlanDoc,
-    "online": OnlineDoc,
+    "scenario": ScenarioDoc,
+    "constellation": ConstellationDoc,
+    "timeline": TimelineDoc,
+    "requests": RequestsDoc,
+    "epoch": EpochDoc,
     "solver": SolverDoc,
     "result": ResultDoc,
 }

@@ -44,6 +44,8 @@ classDiagram
         +id
         +plmm_capacity
         +hpc_rate
+        +hpc_memory_capacity
+        +can_host()
         +hpc_io_time()
     }
     class GroundStation {
@@ -69,6 +71,7 @@ classDiagram
     class Task {
         +execution_time
         +output_size
+        +memory
     }
     class Priority {
         <<enumeration>>
@@ -397,4 +400,4 @@ classDiagram
 
 Le violazioni vengono da `check()` in `rules.feasibility`. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
 
-I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. `io/normalize` li trasforma in altri documenti (anello espanso, piano dei contatti, scadenze di default). `application/mapping` li converte da e verso il dominio, le configurazioni dei solver e i risultati.
+I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. Un problema è uno scenario che indica quattro file: costellazione, timeline, richieste ed epoca. `io/normalize` controlla che la timeline copra la costellazione e scrive per esteso le finestre periodiche. `application/mapping` li converte da e verso il dominio, le configurazioni dei solver e i risultati.

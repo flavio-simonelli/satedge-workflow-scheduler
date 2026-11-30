@@ -1,21 +1,28 @@
-"""Documents of the YAML and JSON files: the shape of each file, checked on reading."""
+"""Documents of the files: the shape of each file, checked on reading.
+
+A problem is described by a scenario file and the four files it names: the constellation, its
+timeline, the requests and the epoch. The solver and the result files stand on their own.
+"""
 
 from satedge_workflow_scheduler.io.documents.base import (
     SCHEMA_VERSION,
+    Document,
+    FileDocument,
     check_schema_version,
 )
-from satedge_workflow_scheduler.io.documents.contact import (
-    ContactLinkDoc,
-    ContactPlanDoc,
+from satedge_workflow_scheduler.io.documents.constellation import (
+    ConstellationDoc,
+    LinkDoc,
+    PlaneDoc,
+    SatelliteDoc,
 )
-from satedge_workflow_scheduler.io.documents.instance import (
-    InstanceDoc,
-    PriorityClassDoc,
+from satedge_workflow_scheduler.io.documents.epoch import CommittedDoc, EpochDoc
+from satedge_workflow_scheduler.io.documents.requests import (
     PriorityName,
     RequestDoc,
+    RequestsDoc,
     TaskDoc,
 )
-from satedge_workflow_scheduler.io.documents.online import CommittedDoc, OnlineDoc
 from satedge_workflow_scheduler.io.documents.result import (
     ObjectiveDoc,
     RequestResultDoc,
@@ -23,6 +30,7 @@ from satedge_workflow_scheduler.io.documents.result import (
     StatisticsDoc,
     ViolationDoc,
 )
+from satedge_workflow_scheduler.io.documents.scenario import ScenarioDoc
 from satedge_workflow_scheduler.io.documents.schedule import ExecutionDoc, TransferDoc
 from satedge_workflow_scheduler.io.documents.solver import (
     LimitsDoc,
@@ -31,47 +39,53 @@ from satedge_workflow_scheduler.io.documents.solver import (
     SolverDoc,
     StrengtheningDoc,
 )
-from satedge_workflow_scheduler.io.documents.topology import (
-    ExplicitTopologyDoc,
-    LinkDoc,
-    LinkParamsDoc,
-    PeriodicHpcDoc,
-    PlaneDoc,
-    RingTopologyDoc,
-    SatelliteDoc,
-    TopologyDoc,
+from satedge_workflow_scheduler.io.documents.timeline import (
+    ComputeAlwaysDoc,
+    ComputePeriodicDoc,
+    ComputeTimelineDoc,
+    ComputeWindowsDoc,
+    LinkAlwaysDoc,
+    LinkPeriodicDoc,
+    LinkTimelineDoc,
+    LinkWindowsDoc,
+    TimelineDoc,
     WindowDoc,
 )
 
 __all__ = [
     "SCHEMA_VERSION",
     "CommittedDoc",
-    "ContactLinkDoc",
-    "ContactPlanDoc",
+    "ComputeAlwaysDoc",
+    "ComputePeriodicDoc",
+    "ComputeTimelineDoc",
+    "ComputeWindowsDoc",
+    "ConstellationDoc",
+    "Document",
+    "EpochDoc",
     "ExecutionDoc",
-    "ExplicitTopologyDoc",
-    "InstanceDoc",
+    "FileDocument",
     "LimitsDoc",
+    "LinkAlwaysDoc",
     "LinkDoc",
-    "LinkParamsDoc",
+    "LinkPeriodicDoc",
+    "LinkTimelineDoc",
+    "LinkWindowsDoc",
     "MilpDoc",
     "ObjectiveDoc",
-    "OnlineDoc",
-    "PeriodicHpcDoc",
     "PlaneDoc",
-    "PriorityClassDoc",
     "PriorityName",
     "RequestDoc",
     "RequestResultDoc",
+    "RequestsDoc",
     "ResultDoc",
-    "RingTopologyDoc",
     "SatelliteDoc",
+    "ScenarioDoc",
     "SequentialSettingsDoc",
     "SolverDoc",
     "StatisticsDoc",
     "StrengtheningDoc",
     "TaskDoc",
-    "TopologyDoc",
+    "TimelineDoc",
     "TransferDoc",
     "ViolationDoc",
     "WindowDoc",

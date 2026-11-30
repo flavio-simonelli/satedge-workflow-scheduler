@@ -1,0 +1,49 @@
+# Stato dell'epoca che inizia a 1800 s, usato da scenario_online.yaml.
+# R1 e R2 sono già pianificate: il loro calendario è impegnato e non cambia.
+# Il nuovo piano raggiunge i satelliti del piano 1 a 1800 s e quelli del piano 2 a 1860 s:
+# prima di questi istanti nessun task o trasferimento nuovo può partire da loro.
+schema_version: "2.0.0"
+horizon_s: 28800
+plan_release_s:
+  COM1: 1800
+  P1-S1: 1800
+  P1-S2: 1800
+  P1-S3: 1800
+  P1-S4: 1800
+  P1-S5: 1800
+  P1-S6: 1800
+  P1-S7: 1800
+  P1-S8: 1800
+  COM2: 1860
+  P2-S1: 1860
+  P2-S2: 1860
+  P2-S3: 1860
+  P2-S4: 1860
+  P2-S5: 1860
+  P2-S6: 1860
+  P2-S7: 1860
+  P2-S8: 1860
+committed:
+  executions:
+    - {request: R1, task: 0, satellite: COM1, start_s: 24.045000000000016, end_s: 152.54500000000002}
+    - {request: R1, task: 1, satellite: COM1, start_s: 152.54500000000002, end_s: 243.04600000000002}
+    - {request: R2, task: 0, satellite: P1-S5, start_s: 1566.6666666666667, end_s: 1728.6676666666667}
+  transfers:
+    - {request: R1, data: 0, source: P1-S3, target: P1-S2, start_s: 0, end_s: 8}
+    - {request: R1, data: 0, source: P1-S2, target: P1-S1, start_s: 8.015, end_s: 16.015}
+    - {request: R1, data: 0, source: P1-S1, target: COM1, start_s: 16.03, end_s: 24.03}
+    - {request: R1, data: 2, source: COM1, target: GS, start_s: 2400, end_s: 2400.001}
+    - {request: R2, data: 0, source: P2-S5, target: P2-S6, start_s: 300, end_s: 312}
+    - {request: R2, data: 0, source: P2-S6, target: P2-S7, start_s: 312.015, end_s: 324.015}
+    - {request: R2, data: 0, source: P2-S7, target: P2-S8, start_s: 324.03, end_s: 336.03}
+    - {request: R2, data: 0, source: P2-S8, target: COM2, start_s: 336.04499999999996, end_s: 348.04499999999996}
+    - {request: R2, data: 0, source: COM2, target: COM1, start_s: 1500, end_s: 1512}
+    - {request: R2, data: 0, source: COM1, target: P1-S8, start_s: 1512.015, end_s: 1524.015}
+    - {request: R2, data: 0, source: P1-S8, target: P1-S7, start_s: 1524.0300000000002, end_s: 1536.0300000000002}
+    - {request: R2, data: 0, source: P1-S7, target: P1-S6, start_s: 1536.0450000000003, end_s: 1548.0450000000003}
+    - {request: R2, data: 0, source: P1-S6, target: P1-S5, start_s: 1548.0600000000004, end_s: 1560.0600000000004}
+    - {request: R2, data: 1, source: P1-S5, target: P1-S6, start_s: 1728.6676666666667, end_s: 1728.6686666666667}
+    - {request: R2, data: 1, source: P1-S6, target: P1-S7, start_s: 1728.6836666666668, end_s: 1728.6846666666668}
+    - {request: R2, data: 1, source: P1-S7, target: P1-S8, start_s: 1728.6996666666669, end_s: 1728.7006666666668}
+    - {request: R2, data: 1, source: P1-S8, target: COM1, start_s: 1728.715666666667, end_s: 1728.716666666667}
+    - {request: R2, data: 1, source: COM1, target: GS, start_s: 2400.0020000000004, end_s: 2400.0030000000006}

@@ -14,8 +14,20 @@ from satedge_workflow_scheduler.domain.nodes import GroundStation, Satellite
 
 
 def _link(windows: tuple[TimeWindow, ...], reverse: tuple[TimeWindow, ...]) -> Network:
-    a = Satellite("A", plmm_capacity=10.0, hpc_rate=1.0, hpc_windows=WindowSet())
-    b = Satellite("B", plmm_capacity=10.0, hpc_rate=1.0, hpc_windows=WindowSet())
+    a = Satellite(
+        "A",
+        plmm_capacity=10.0,
+        hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
+        hpc_windows=WindowSet(),
+    )
+    b = Satellite(
+        "B",
+        plmm_capacity=10.0,
+        hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
+        hpc_windows=WindowSet(),
+    )
     return Network(
         planes=(Plane(1, (a,), "A"), Plane(2, (b,), "B")),
         ground_station=GroundStation("G"),

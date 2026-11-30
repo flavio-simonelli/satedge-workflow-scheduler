@@ -49,7 +49,9 @@ def _request(
         release=release,
         deadline=deadline,
         raw_size=2.0,
-        tasks=tuple(Task(execution_time=10.0, output_size=1.0) for _ in range(tasks)),
+        tasks=tuple(
+            Task(execution_time=10.0, output_size=1.0, memory=1.0) for _ in range(tasks)
+        ),
     )
 
 
@@ -59,8 +61,8 @@ def _instance(
     plan_release: dict[NodeId, float] | None = None,
     committed: Schedule | None = None,
 ) -> ProblemInstance:
-    s1 = Satellite("S1", plmm, 1.0, WindowSet((TimeWindow(0.0, 50.0),)))
-    s2 = Satellite("S2", plmm, 1.0, WindowSet((TimeWindow(20.0, 60.0),)))
+    s1 = Satellite("S1", plmm, 1.0, 8.0, WindowSet((TimeWindow(0.0, 50.0),)))
+    s2 = Satellite("S2", plmm, 1.0, 8.0, WindowSet((TimeWindow(20.0, 60.0),)))
     contact = WindowedAvailability(WindowSet((TimeWindow(100.0, 200.0),)))
     network = Network(
         planes=(Plane(1, (s1,), "S1"), Plane(2, (s2,), "S2")),

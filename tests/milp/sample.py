@@ -35,21 +35,32 @@ HORIZON = 600.0
 
 def sample_instance(
     plmm_capacity: Mapping[str, float] | None = None,
+    hpc_memory: Mapping[str, float] | None = None,
 ) -> ProblemInstance:
     """Two satellites, S1 with the raw data, and the ground station G.
 
-    Both PLMMs hold 10 Gb, unless ``plmm_capacity`` gives other capacities.
+    Both PLMMs hold 10 Gb, unless ``plmm_capacity`` gives other capacities. Both HPCs have
+    8 Gb of memory, unless ``hpc_memory`` gives other capacities; every task needs 1 Gb.
 
     S1 -> S2 is always available; S2 -> G is available only in [0, 1000]. Both satellites
     compute in [0, 100], with an HPC rate of 1 Gbps.
     """
     windows = WindowSet((TimeWindow(0.0, 100.0),))
     capacity = {"S1": 10.0, "S2": 10.0, **(plmm_capacity or {})}
+    memory = {"S1": 8.0, "S2": 8.0, **(hpc_memory or {})}
     s1 = Satellite(
-        id="S1", plmm_capacity=capacity["S1"], hpc_rate=1.0, hpc_windows=windows
+        id="S1",
+        plmm_capacity=capacity["S1"],
+        hpc_rate=1.0,
+        hpc_memory_capacity=memory["S1"],
+        hpc_windows=windows,
     )
     s2 = Satellite(
-        id="S2", plmm_capacity=capacity["S2"], hpc_rate=1.0, hpc_windows=windows
+        id="S2",
+        plmm_capacity=capacity["S2"],
+        hpc_rate=1.0,
+        hpc_memory_capacity=memory["S2"],
+        hpc_windows=windows,
     )
     arcs = (
         Arc("S1", "S2", capacity=1.0, latency=1.0, availability=AlwaysAvailable()),
@@ -75,8 +86,8 @@ def sample_instance(
         deadline=500.0,
         raw_size=2.0,
         tasks=(
-            Task(execution_time=10.0, output_size=3.0),
-            Task(execution_time=20.0, output_size=1.0),
+            Task(execution_time=10.0, output_size=3.0, memory=1.0),
+            Task(execution_time=20.0, output_size=1.0, memory=1.0),
         ),
     )
     other = Request(
@@ -86,7 +97,7 @@ def sample_instance(
         release=0.0,
         deadline=550.0,
         raw_size=1.0,
-        tasks=(Task(execution_time=5.0, output_size=2.0),),
+        tasks=(Task(execution_time=5.0, output_size=2.0, memory=1.0),),
     )
     return ProblemInstance(
         network=network,

@@ -61,7 +61,9 @@ def test_a_rejected_request_keeps_its_reason_through_the_file(tmp_path: Path) ->
 
     instance = sample_instance()
     endless = tuple(
-        dataclasses.replace(r, tasks=(Task(execution_time=1e6, output_size=0.001),))
+        dataclasses.replace(
+            r, tasks=(Task(execution_time=1e6, output_size=0.001, memory=1.0),)
+        )
         if r.id == "r1"
         else r
         for r in instance.requests

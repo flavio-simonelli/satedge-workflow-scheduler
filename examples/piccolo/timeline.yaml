@@ -1,0 +1,21 @@
+# Disponibilità dell'esempio piccolo, tutta scritta per esteso.
+# I link negli anelli sono sempre attivi; tra i COM e verso terra solo nelle finestre indicate.
+schema_version: "2.0.0"
+links:
+  - {a: COM1, b: COM2, kind: windows, windows: [{start_s: 1500, end_s: 2100}, {start_s: 4500, end_s: 5100}]}
+  - {a: COM1, b: GS, kind: windows, windows: [{start_s: 2400, end_s: 2580}, {start_s: 5220, end_s: 5400}]}
+  - {a: COM1, b: P1-A, kind: always}
+  - {a: COM1, b: P1-B, kind: always}
+  - {a: COM2, b: GS, kind: windows, windows: [{start_s: 3900, end_s: 4080}, {start_s: 6720, end_s: 6900}]}
+  - {a: COM2, b: P2-A, kind: always}
+  - {a: COM2, b: P2-B, kind: always}
+  - {a: P1-A, b: P1-B, kind: always}
+  - {a: P2-A, b: P2-B, kind: always}
+# Due finestre HPC da 300 s per satellite, a turno.
+compute:
+  - {satellite: COM1, kind: windows, windows: [{start_s: 0, end_s: 300}, {start_s: 3000, end_s: 3300}]}
+  - {satellite: P1-A, kind: windows, windows: [{start_s: 300, end_s: 600}, {start_s: 3300, end_s: 3600}]}
+  - {satellite: P1-B, kind: windows, windows: [{start_s: 600, end_s: 900}, {start_s: 3600, end_s: 3900}]}
+  - {satellite: COM2, kind: windows, windows: [{start_s: 900, end_s: 1200}, {start_s: 3900, end_s: 4200}]}
+  - {satellite: P2-A, kind: windows, windows: [{start_s: 1200, end_s: 1500}, {start_s: 4200, end_s: 4500}]}
+  - {satellite: P2-B, kind: windows, windows: [{start_s: 1500, end_s: 1800}, {start_s: 4500, end_s: 4800}]}

@@ -99,7 +99,11 @@ class Reductions:
 
     @classmethod
     def none(cls, data: ModelData) -> Reductions:
-        """No reduction: every variable and constraint of the model as written."""
+        """No reduction: every variable and constraint of the model as written.
+
+        A task still gets no window on a satellite whose HPC memory it does not fit: that is a
+        condition of the model, not a reduction.
+        """
         sats = data.satellites
         every_window = {s: tuple(range(len(data.hpc_windows(s)))) for s in sats}
         link_counts = {
@@ -109,10 +113,19 @@ class Reductions:
         }
         return cls(
             excluded=frozenset(),
-            task_windows={(i, s): every_window[s] for i in data.tasks for s in sats},
+            task_windows={
+                (i, s): every_window[s] if data.fits(i, s) else ()
+                for i in data.tasks
+                for s in sats
+            },
             shared_windows={
-                pair: tuple((s, w) for s in sats for w in every_window[s])
-                for pair in data.task_pairs
+                (i, j): tuple(
+                    (s, w)
+                    for s in sats
+                    if data.fits(i, s) and data.fits(j, s)
+                    for w in every_window[s]
+                )
+                for i, j in data.task_pairs
             },
             arcs={a: data.arc_ids for a in data.data},
             link_windows={

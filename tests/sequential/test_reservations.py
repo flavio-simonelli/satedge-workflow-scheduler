@@ -14,6 +14,7 @@ def _sat(capacity: float = 10.0) -> Satellite:
         id="S1",
         plmm_capacity=capacity,
         hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
         hpc_windows=WindowSet((TimeWindow(0.0, 100.0),)),
     )
 

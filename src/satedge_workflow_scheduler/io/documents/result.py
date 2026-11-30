@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from satedge_workflow_scheduler.io.documents.base import SCHEMA_VERSION, Document
+from satedge_workflow_scheduler.io.documents.base import Document, FileDocument
 from satedge_workflow_scheduler.io.documents.schedule import ExecutionDoc, TransferDoc
 
 
@@ -46,14 +46,13 @@ class ViolationDoc(Document):
     message: str
 
 
-class ResultDoc(Document):
+class ResultDoc(FileDocument):
     """The result of one solve, as written to the JSON file.
 
     The schedule and the outcomes are enough to rebuild the solution; the violations are the
     check of the plan against the model, empty if it is valid.
     """
 
-    schema_version: str = SCHEMA_VERSION
     instance: str
     deadline: str
     status: str

@@ -1,0 +1,30 @@
+# Esempio piccolo: 2 piani da 3 satelliti, una stazione a terra.
+# Unità: dati in Gb, capacità in Gbps, tempi in secondi.
+# Ogni piano è un anello: il COM e due satelliti. I COM sono collegati fra loro e a terra.
+# Memoria degli HPC (hpc_memory_capacity_gb): valore di prova, da confermare.
+# Un link tra due satelliti funziona nei due versi; un link verso la stazione a terra solo in discesa.
+schema_version: "2.0.0"
+ground_station: GS
+planes:
+  - id: 1
+    com: COM1
+    satellites:
+      - {id: COM1, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-A, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-B, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+  - id: 2
+    com: COM2
+    satellites:
+      - {id: COM2, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-A, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-B, plmm_capacity_gb: 20, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+links:
+  - {a: COM1, b: COM2, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: GS, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: P1-A, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: P1-B, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: GS, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: P2-A, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: P2-B, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-A, b: P1-B, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-A, b: P2-B, capacity_gbps: 1, latency_s: 0.015}

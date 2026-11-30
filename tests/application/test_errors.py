@@ -113,5 +113,5 @@ def test_an_unwritable_result_is_a_file_access_error(tmp_path: Path) -> None:
 
 def _sequential(folder: Path) -> Path:
     file = folder / "seq.yaml"
-    file.write_text('schema_version: "1.0.0"\nmethod: sequential\n', encoding="utf-8")
+    file.write_text('schema_version: "2.0.0"\nmethod: sequential\n', encoding="utf-8")
     return file

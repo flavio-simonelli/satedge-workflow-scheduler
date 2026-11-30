@@ -1,8 +1,9 @@
-# Stato online dell'epoca che inizia a 600 s, da usare con instance.yaml (--online).
+# Stato dell'epoca che inizia a 600 s, usato da scenario_online.yaml.
 # R1 è già pianificata: il suo calendario è impegnato e non cambia.
 # Il nuovo piano raggiunge i satelliti del piano 1 a 600 s e quelli del piano 2 a 660 s:
 # prima di questi istanti nessun task o trasferimento nuovo può partire da loro.
-schema_version: 1.0.0
+schema_version: "2.0.0"
+horizon_s: 7200
 plan_release_s:
   COM1: 600.0
   P1-A: 600.0

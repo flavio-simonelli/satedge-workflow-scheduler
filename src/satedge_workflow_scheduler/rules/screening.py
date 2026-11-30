@@ -28,15 +28,23 @@ def unrealizable_reason(
 
     ``bounds`` are the a priori bounds of the request (:func:`request_bounds`), which the
     caller usually needs anyway. The reason, in Italian since it reaches the user, names the
-    first task that can run on no satellite (numbered from 1), and says whether it is longer
-    than every computing window or only cannot be placed in time.
+    first task that can run on no satellite (numbered from 1), and says whether it needs more
+    memory than every HPC, is longer than every computing window of the satellites it fits,
+    or only cannot be placed in time.
     """
     for task_index in range(len(request.tasks)):
         if bounds.executable_satellites(task_index):
             continue
+        if not any(request.fits(task_index, s) for s in network.satellites):
+            memory = request.tasks[task_index].memory
+            return (
+                f"il task {task_index + 1} richiede {memory:g} Gb di memoria, "
+                "più dell'HPC di ogni satellite"
+            )
         fits_somewhere = any(
             w.duration >= request.hpc_duration(task_index, s) - TIME_TOLERANCE
             for s in network.satellites
+            if request.fits(task_index, s)
             for w in s.hpc_windows
         )
         if not fits_somewhere:

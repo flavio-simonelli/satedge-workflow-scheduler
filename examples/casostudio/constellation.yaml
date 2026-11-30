@@ -1,0 +1,51 @@
+# Caso di studio: 2 piani da 9 satelliti, una stazione a terra.
+# Unità: dati in Gb, capacità in Gbps, tempi in secondi.
+schema_version: "2.0.0"
+ground_station: GS
+planes:
+  - id: 1
+    com: COM1
+    satellites:
+      - {id: COM1, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S1, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S2, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S3, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S4, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S5, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S6, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S7, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P1-S8, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+  - id: 2
+    com: COM2
+    satellites:
+      - {id: COM2, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S1, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S2, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S3, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S4, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S5, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S6, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S7, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+      - {id: P2-S8, plmm_capacity_gb: 2000, hpc_rate_gbps: 1, hpc_memory_capacity_gb: 16}
+links:
+  - {a: COM1, b: COM2, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: GS, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: P1-S1, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM1, b: P1-S8, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: GS, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: P2-S1, capacity_gbps: 1, latency_s: 0.015}
+  - {a: COM2, b: P2-S8, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S1, b: P1-S2, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S2, b: P1-S3, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S3, b: P1-S4, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S4, b: P1-S5, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S5, b: P1-S6, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S6, b: P1-S7, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P1-S7, b: P1-S8, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S1, b: P2-S2, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S2, b: P2-S3, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S3, b: P2-S4, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S4, b: P2-S5, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S5, b: P2-S6, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S6, b: P2-S7, capacity_gbps: 1, latency_s: 0.015}
+  - {a: P2-S7, b: P2-S8, capacity_gbps: 1, latency_s: 0.015}

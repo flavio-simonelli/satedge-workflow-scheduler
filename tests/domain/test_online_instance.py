@@ -26,7 +26,7 @@ def _request(rid: str) -> Request:
         release=0.0,
         deadline=500.0,
         raw_size=2.0,
-        tasks=(Task(execution_time=10.0, output_size=3.0),),
+        tasks=(Task(execution_time=10.0, output_size=3.0, memory=1.0),),
     )
 
 
@@ -37,7 +37,13 @@ def _instance(
     committed: Schedule = OFFLINE,
     plan_release: dict[NodeId, float] | None = None,
 ) -> ProblemInstance:
-    s1 = Satellite("S1", plmm_capacity=10.0, hpc_rate=1.0, hpc_windows=WindowSet())
+    s1 = Satellite(
+        "S1",
+        plmm_capacity=10.0,
+        hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
+        hpc_windows=WindowSet(),
+    )
     network = Network(
         planes=(Plane(id=1, satellites=(s1,), com="S1"),),
         ground_station=GroundStation("G"),

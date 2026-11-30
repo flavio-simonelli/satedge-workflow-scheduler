@@ -75,8 +75,20 @@ def _instance(
     """
     hpc = WindowSet(windows)
     sizes = {"S1": 10.0, "S2": 10.0, **(capacity or {})}
-    s1 = Satellite(id="S1", plmm_capacity=sizes["S1"], hpc_rate=1.0, hpc_windows=hpc)
-    s2 = Satellite(id="S2", plmm_capacity=sizes["S2"], hpc_rate=1.0, hpc_windows=hpc)
+    s1 = Satellite(
+        id="S1",
+        plmm_capacity=sizes["S1"],
+        hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
+        hpc_windows=hpc,
+    )
+    s2 = Satellite(
+        id="S2",
+        plmm_capacity=sizes["S2"],
+        hpc_rate=1.0,
+        hpc_memory_capacity=8.0,
+        hpc_windows=hpc,
+    )
     contact = WindowedAvailability(WindowSet((TimeWindow(0.0, 1000.0),)))
     network = Network(
         planes=(Plane(id=1, satellites=(s1, s2), com="S2"),),
@@ -95,8 +107,8 @@ def _instance(
         deadline=r1_deadline,
         raw_size=2.0,
         tasks=(
-            Task(execution_time=10.0, output_size=3.0),
-            Task(execution_time=20.0, output_size=1.0),
+            Task(execution_time=10.0, output_size=3.0, memory=1.0),
+            Task(execution_time=20.0, output_size=1.0, memory=1.0),
         ),
     )
     r2 = Request(
@@ -106,7 +118,7 @@ def _instance(
         release=r2_release,
         deadline=550.0,
         raw_size=1.0,
-        tasks=(Task(execution_time=r2_execution, output_size=2.0),),
+        tasks=(Task(execution_time=r2_execution, output_size=2.0, memory=1.0),),
     )
     return ProblemInstance(
         network=network,

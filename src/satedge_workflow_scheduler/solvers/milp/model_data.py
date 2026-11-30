@@ -340,6 +340,13 @@ class ModelData:
             i.task_index, self._instance.network.satellite(satellite)
         )
 
+    def fits(self, i: TaskKey, satellite: NodeId) -> bool:
+        """Whether task ``i`` fits the memory of the HPC of ``satellite``: if not, it cannot
+        run there."""
+        return self._request(i.request_id).fits(
+            i.task_index, self._instance.network.satellite(satellite)
+        )
+
     def hpc_windows(self, satellite: NodeId) -> WindowSet:
         """``W^HPC_s``: the computing windows of ``satellite``."""
         return self._instance.network.satellite(satellite).hpc_windows

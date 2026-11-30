@@ -64,7 +64,9 @@ def test_the_milp_run_reports_bound_gap_nodes_and_model_size() -> None:
 def test_the_milp_gives_the_reason_of_a_request_it_rejects() -> None:
     instance = sample_instance()
     endless = tuple(
-        dataclasses.replace(r, tasks=(Task(execution_time=1e6, output_size=0.001),))
+        dataclasses.replace(
+            r, tasks=(Task(execution_time=1e6, output_size=0.001, memory=1.0),)
+        )
         if r.id == "r1"
         else r
         for r in instance.requests

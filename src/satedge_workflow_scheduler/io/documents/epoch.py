@@ -1,14 +1,12 @@
-"""Document of the state of a planning epoch."""
+"""Document of an epoch file: the planning epoch the problem belongs to."""
 
 from __future__ import annotations
 
-from pydantic import Field, field_validator, model_validator
+from typing import Self
 
-from satedge_workflow_scheduler.io.documents.base import (
-    SCHEMA_VERSION,
-    Document,
-    check_schema_version,
-)
+from pydantic import Field, model_validator
+
+from satedge_workflow_scheduler.io.documents.base import Document, FileDocument
 from satedge_workflow_scheduler.io.documents.schedule import ExecutionDoc, TransferDoc
 
 
@@ -16,7 +14,7 @@ class CommittedDoc(Document):
     """The committed calendar: a saved result, or the executions and transfers written here.
 
     Attributes:
-        result: Path of a result file, relative to this file; its calendar is committed.
+        result: Path of a result file, relative to the epoch file; its calendar is committed.
         requests: With ``result``, only these requests are committed; all of them if omitted.
         executions: Inline executions, instead of ``result``.
         transfers: Inline transfers, instead of ``result``.
@@ -28,7 +26,7 @@ class CommittedDoc(Document):
     transfers: list[TransferDoc] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _one_source(self) -> CommittedDoc:
+    def _one_source(self) -> Self:
         inline = bool(self.executions or self.transfers)
         if self.result is not None and inline:
             raise ValueError("give either 'result' or inline executions and transfers")
@@ -37,20 +35,18 @@ class CommittedDoc(Document):
         return self
 
 
-class OnlineDoc(Document):
-    """The state of a planning epoch: when the plan reaches each satellite, and what is fixed.
+class EpochDoc(FileDocument):
+    """The planning epoch: how far the plan reaches, when it reaches each satellite, and what
+    an earlier plan has already fixed.
 
     Attributes:
-        schema_version: Version of the format, ``major.minor.patch``.
-        plan_release_s: Plan release of the satellites it lists; ``null`` means never.
-        committed: The calendar of the requests fixed by the previous plan.
+        horizon_s: Latest instant at which an output can reach the ground station; the
+            periodic windows of the timeline are repeated up to it.
+        plan_release_s: Instant at which the plan reaches each satellite listed; ``null``
+            means never. A satellite not listed receives it at time 0.
+        committed: The calendar of the requests fixed by an earlier plan; empty if omitted.
     """
 
-    schema_version: str = SCHEMA_VERSION
+    horizon_s: float
     plan_release_s: dict[str, float | None] = Field(default_factory=dict)
     committed: CommittedDoc = Field(default_factory=CommittedDoc)
-
-    @field_validator("schema_version")
-    @classmethod
-    def _same_major(cls, value: str) -> str:
-        return check_schema_version(value)

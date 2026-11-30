@@ -12,7 +12,7 @@ from satedge_workflow_scheduler.solvers.milp.config import LazyGroup, Level, Mil
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 
 MILP = """\
-schema_version: "1.0.0"
+schema_version: "2.0.0"
 method: milp
 deadline: soft
 milp:
@@ -49,7 +49,7 @@ def test_the_milp_file_gives_the_milp_configuration(tmp_path: Path) -> None:
 
 def test_the_sequential_file_gives_the_heuristic_configuration(tmp_path: Path) -> None:
     text = (
-        'schema_version: "1.0.0"\nmethod: sequential\nsequential: {max_backtracks: 7}\n'
+        'schema_version: "2.0.0"\nmethod: sequential\nsequential: {max_backtracks: 7}\n'
     )
     config = load_solver_config(_write(tmp_path, text))
 
@@ -66,7 +66,7 @@ def test_a_level_that_does_not_exist_is_a_document_error(tmp_path: Path) -> None
 
 
 def test_the_milp_method_needs_its_section(tmp_path: Path) -> None:
-    text = 'schema_version: "1.0.0"\nmethod: milp\n'
+    text = 'schema_version: "2.0.0"\nmethod: milp\n'
     section_file = _write(tmp_path, text)
     with pytest.raises(InvalidInputError, match="needs a 'milp' section"):
         load_solver_config(section_file)
@@ -80,13 +80,13 @@ def test_an_unknown_lazy_group_is_rejected(tmp_path: Path) -> None:
 
 
 def test_an_unknown_method_is_rejected_with_its_field(tmp_path: Path) -> None:
-    method_file = _write(tmp_path, 'schema_version: "1.0.0"\nmethod: genetic\n')
+    method_file = _write(tmp_path, 'schema_version: "2.0.0"\nmethod: genetic\n')
     with pytest.raises(InvalidInputError, match=r"method"):
         load_solver_config(method_file)
 
 
 def test_limits_are_rejected_for_the_sequential_heuristic(tmp_path: Path) -> None:
-    text = 'schema_version: "1.0.0"\nmethod: sequential\nlimits: {time_limit_s: 10}\n'
+    text = 'schema_version: "2.0.0"\nmethod: sequential\nlimits: {time_limit_s: 10}\n'
     limits_file = _write(tmp_path, text)
     with pytest.raises(InvalidInputError, match="limits apply to method 'milp' only"):
         load_solver_config(limits_file)

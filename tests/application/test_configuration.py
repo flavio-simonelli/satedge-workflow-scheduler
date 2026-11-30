@@ -20,7 +20,7 @@ from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfi
 @pytest.fixture
 def sequential_file(tmp_path: Path) -> Path:
     file = tmp_path / "seq.yaml"
-    file.write_text('schema_version: "1.0.0"\nmethod: sequential\n', encoding="utf-8")
+    file.write_text('schema_version: "2.0.0"\nmethod: sequential\n', encoding="utf-8")
     return file
 
 

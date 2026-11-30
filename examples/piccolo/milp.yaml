@@ -1,5 +1,5 @@
 # MILP al livello 6 (con la capacità della PLMM), risolto con Gurobi.
-schema_version: "1.0.0"
+schema_version: "2.0.0"
 method: milp
 deadline: hard
 milp:

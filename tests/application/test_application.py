@@ -8,7 +8,7 @@ import pytest
 from sample import sample_instance
 
 import satedge_workflow_scheduler as scheduler
-from satedge_workflow_scheduler.application import read_result, write_instance
+from satedge_workflow_scheduler.application import read_result, write_scenario
 from satedge_workflow_scheduler.domain.solution import SolveStatus
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
@@ -36,15 +36,15 @@ def test_the_saved_result_reads_back_as_the_same_solution(tmp_path: Path) -> Non
     assert back.schedule == result.solution.schedule
 
 
-def test_solve_file_reads_the_instance_and_the_solver_and_saves_the_result(
+def test_solve_file_reads_the_scenario_and_the_solver_and_saves_the_result(
     tmp_path: Path,
 ) -> None:
-    write_instance(tmp_path / "instance.yaml", sample_instance())
+    write_scenario(tmp_path / "scenario.yaml", sample_instance())
     (tmp_path / "solver.yaml").write_text(
-        'schema_version: "1.0.0"\nmethod: sequential\n', encoding="utf-8"
+        'schema_version: "2.0.0"\nmethod: sequential\n', encoding="utf-8"
     )
     result = scheduler.solve_file(
-        tmp_path / "instance.yaml",
+        tmp_path / "scenario.yaml",
         solver=tmp_path / "solver.yaml",
         output=tmp_path / "result.json",
     )
