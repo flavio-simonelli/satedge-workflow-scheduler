@@ -3,7 +3,7 @@
 With soft deadlines no request is rejected, so the raw data of every new request will occupy the
 PLMM of its origin from its release, until it leaves. Until the request is planned its exit is
 unknown. The raw data is then reserved up to ``LA``, the latest instant at which it can still be
-on the origin and be used, in some calendar, before the horizon (:mod:`..scheduling.bounds`):
+on the origin and be used, in some calendar, before the horizon (:mod:`..rules.bounds`):
 
 - it covers the transmission of the raw data and its execution on the origin, whichever the
   calendar chooses, so the request planned later always finds the room it needs there;
@@ -20,8 +20,8 @@ import math
 from satedge_workflow_scheduler.common.intervals import TIME_TOLERANCE
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.requests import Request
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import PlmmOccupancyInterval
+from satedge_workflow_scheduler.rules.bounds import request_bounds
+from satedge_workflow_scheduler.rules.plmm_occupancy import PlmmOccupancyInterval
 
 
 def pending_raw_occupancy(

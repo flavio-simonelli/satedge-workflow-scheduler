@@ -19,7 +19,7 @@ from satedge_workflow_scheduler.common.intervals import BusyTimeline, TimeWindow
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.nodes import NodeId, Satellite
 from satedge_workflow_scheduler.domain.solution import Schedule, TaskExecution, Transfer
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import (
+from satedge_workflow_scheduler.rules.plmm_occupancy import (
     FreeInterval,
     PlmmOccupancyInterval,
     free_intervals,

@@ -43,8 +43,8 @@ from dataclasses import dataclass
 
 from satedge_workflow_scheduler.common.intervals import TimeWindow
 from satedge_workflow_scheduler.domain.nodes import NodeId
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds
-from satedge_workflow_scheduler.scheduling.feasibility import FEASIBILITY_TOLERANCE
+from satedge_workflow_scheduler.rules.bounds import RequestBounds
+from satedge_workflow_scheduler.rules.feasibility import FEASIBILITY_TOLERANCE
 from satedge_workflow_scheduler.solvers.milp.model_data import (
     ArcId,
     DataKey,

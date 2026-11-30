@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from sample import build
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.blocks.path import (
     PathBlock,
     RoutingVariables,

@@ -22,8 +22,8 @@ from satedge_workflow_scheduler.common.intervals import TIME_TOLERANCE, WindowSe
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.nodes import NodeId, Satellite
 from satedge_workflow_scheduler.domain.requests import Request
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds
-from satedge_workflow_scheduler.scheduling.windows import earliest_finish
+from satedge_workflow_scheduler.rules.bounds import RequestBounds
+from satedge_workflow_scheduler.rules.windows import earliest_finish
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 from satedge_workflow_scheduler.solvers.sequential.routing.ports import Route
 

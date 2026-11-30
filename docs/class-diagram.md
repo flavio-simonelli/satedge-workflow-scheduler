@@ -1,6 +1,6 @@
 # Diagramma delle classi
 
-Rappresenta lo stato attuale di `src/satedge_workflow_scheduler`. Sono mostrati solo attributi e metodi principali. Sono omessi le eccezioni e le funzioni di modulo (gran parte di `scheduling`, `io` e `application` è fatta di funzioni).
+Rappresenta lo stato attuale di `src/satedge_workflow_scheduler`. Sono mostrati solo attributi e metodi principali. Sono omessi le eccezioni e le funzioni di modulo (gran parte di `rules`, `io` e `application` è fatta di funzioni).
 
 Legenda: `<|..` implementa (per i `Protocol` anche solo strutturalmente), `<|--` eredita, `*--` composizione, `-->` associazione, `..>` usa o crea.
 
@@ -13,11 +13,11 @@ flowchart TD
     interface["interface/cli"] --> application
     application --> io
     application --> solvers
-    application --> scheduling
+    application --> rules
     io --> solvers
-    io --> scheduling
-    solvers --> scheduling
-    scheduling --> domain
+    io --> rules
+    solvers --> rules
+    rules --> domain
     domain --> common
 ```
 
@@ -397,6 +397,6 @@ classDiagram
     Summary ..> Result : summarize()
 ```
 
-Le violazioni vengono da `check()` in `scheduling.feasibility`. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
+Le violazioni vengono da `check()` in `rules.feasibility`. I motivi di rifiuto stanno in `RequestOutcome.rejection_reason`; quelli di inammissibilità dell'istanza in `InfeasibleError.reasons`.
 
 I casi d'uso (`solve`, `compare`, `check_result`) sono funzioni in `application/usecases`. I modelli `*Doc` in `io/documents` derivano tutti da `Document` (Pydantic) e descrivono il formato dei file. `io/translate` li converte da e verso il dominio.

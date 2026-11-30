@@ -19,7 +19,7 @@ from satedge_workflow_scheduler.domain.network import (
 from satedge_workflow_scheduler.domain.nodes import GroundStation, Satellite
 from satedge_workflow_scheduler.domain.requests import Priority, Request, Task
 from satedge_workflow_scheduler.domain.solution import TaskExecution, Transfer
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import (
+from satedge_workflow_scheduler.rules.plmm_occupancy import (
     FreeInterval,
     PlmmOccupancyInterval,
     free_intervals,

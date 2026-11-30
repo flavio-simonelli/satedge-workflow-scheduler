@@ -13,7 +13,7 @@ from satedge_workflow_scheduler.domain.network import (
 )
 from satedge_workflow_scheduler.domain.nodes import GroundStation, NodeId, Satellite
 from satedge_workflow_scheduler.domain.requests import Priority, Request, Task
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds, request_bounds
+from satedge_workflow_scheduler.rules.bounds import RequestBounds, request_bounds
 
 # S1 <-> S2 always available, S2 -> G only in [100, 200]; 1 Gbps, latency 1 s.
 # HPC at 1 Gbps: S1 computes in [0, 50], S2 in [20, 60].

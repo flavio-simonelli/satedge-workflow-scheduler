@@ -26,17 +26,17 @@ from satedge_workflow_scheduler.domain.solution import (
     Solution,
     SolveStatus,
 )
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
-from satedge_workflow_scheduler.scheduling.deadline import (
+from satedge_workflow_scheduler.rules.bounds import request_bounds
+from satedge_workflow_scheduler.rules.deadline import (
     DeadlineMode,
     delivery_limit,
     may_reject,
 )
-from satedge_workflow_scheduler.scheduling.delivery import delivery_time
-from satedge_workflow_scheduler.scheduling.errors import DeliveryError
-from satedge_workflow_scheduler.scheduling.feasibility import check
-from satedge_workflow_scheduler.scheduling.objective import evaluate
-from satedge_workflow_scheduler.scheduling.screening import unrealizable_reason
+from satedge_workflow_scheduler.rules.delivery import delivery_time
+from satedge_workflow_scheduler.rules.errors import DeliveryError
+from satedge_workflow_scheduler.rules.feasibility import check
+from satedge_workflow_scheduler.rules.objective import evaluate
+from satedge_workflow_scheduler.rules.screening import unrealizable_reason
 from satedge_workflow_scheduler.solvers.errors import InfeasibleModelError, SolverError
 from satedge_workflow_scheduler.solvers.run import SolverRun, SolveStatistics
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig

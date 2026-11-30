@@ -21,7 +21,7 @@ from collections.abc import Mapping
 
 from satedge_workflow_scheduler.common.intervals import WindowSet
 from satedge_workflow_scheduler.domain.solution import Schedule
-from satedge_workflow_scheduler.scheduling.feasibility import FEASIBILITY_TOLERANCE
+from satedge_workflow_scheduler.rules.feasibility import FEASIBILITY_TOLERANCE
 from satedge_workflow_scheduler.solvers.milp.blocks.path import RoutingVariables
 from satedge_workflow_scheduler.solvers.milp.blocks.store_and_forward import (
     TransmissionStarts,

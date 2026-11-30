@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.blocks.arrival import ArrivalBlock
 from satedge_workflow_scheduler.solvers.milp.blocks.assignment import AssignmentBlock
 from satedge_workflow_scheduler.solvers.milp.blocks.base import ConstraintBlock

@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from sample import build, sample_instance
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.objective import response_epsilon
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.objective import response_epsilon
 from satedge_workflow_scheduler.solvers.milp.blocks.base import ConstraintBlock
 from satedge_workflow_scheduler.solvers.milp.blocks.delivery import (
     DeliveryBlock,

@@ -11,7 +11,7 @@ from satedge_workflow_scheduler.domain.network import (
     AlwaysAvailable,
     WindowedAvailability,
 )
-from satedge_workflow_scheduler.scheduling.windows import (
+from satedge_workflow_scheduler.rules.windows import (
     arc_windows,
     earliest_finish,
     latest_start,

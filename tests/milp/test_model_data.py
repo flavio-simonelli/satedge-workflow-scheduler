@@ -6,7 +6,7 @@ import pytest
 from sample import HORIZON, sample_instance
 
 from satedge_workflow_scheduler.common.intervals import TimeWindow, WindowSet
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode, may_reject
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode, may_reject
 from satedge_workflow_scheduler.solvers.milp.model_data import (
     DataKey,
     ModelData,

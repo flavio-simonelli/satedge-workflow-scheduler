@@ -7,7 +7,7 @@ from collections.abc import Iterator, Sequence
 import pytest
 from sample import sample_instance
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.backends.fake_recording import (
     FakeRecordingBackend,
 )

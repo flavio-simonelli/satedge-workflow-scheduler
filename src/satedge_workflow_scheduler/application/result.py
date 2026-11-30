@@ -9,8 +9,8 @@ from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Solution
 from satedge_workflow_scheduler.io.results import write_result
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import Violation
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import Violation
 from satedge_workflow_scheduler.solvers.milp.config import MilpConfig
 from satedge_workflow_scheduler.solvers.run import SolverRun, SolveStatistics
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig

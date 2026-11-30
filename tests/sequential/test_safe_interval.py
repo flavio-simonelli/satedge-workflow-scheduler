@@ -4,7 +4,7 @@ import pytest
 from sample import sample_instance
 
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import PlmmOccupancyInterval
+from satedge_workflow_scheduler.rules.plmm_occupancy import PlmmOccupancyInterval
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 from satedge_workflow_scheduler.solvers.sequential.routing.ports import (
     Route,

@@ -4,8 +4,8 @@ import pytest
 from sample import sample_instance
 
 from satedge_workflow_scheduler.domain.solution import Schedule, Transfer
-from satedge_workflow_scheduler.scheduling.delivery import delivery_time
-from satedge_workflow_scheduler.scheduling.errors import DeliveryError
+from satedge_workflow_scheduler.rules.delivery import delivery_time
+from satedge_workflow_scheduler.rules.errors import DeliveryError
 
 
 def _to_ground(request_id: str, start: float, data_index: int = 2) -> Transfer:

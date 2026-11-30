@@ -85,8 +85,8 @@ def test_the_polish_with_gurobi_keeps_the_optimum_of_the_routing_level() -> None
     pytest.importorskip("gurobipy")
     from sample import sample_instance
 
-    from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+    from satedge_workflow_scheduler.rules.feasibility import check
     from satedge_workflow_scheduler.solvers.milp.backends.gurobi import GurobiBackend
     from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
     from satedge_workflow_scheduler.solvers.milp.solver import MilpSolver

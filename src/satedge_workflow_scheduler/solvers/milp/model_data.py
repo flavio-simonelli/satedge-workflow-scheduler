@@ -24,21 +24,21 @@ from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.network import Arc
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.requests import Request
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds, request_bounds
-from satedge_workflow_scheduler.scheduling.deadline import (
+from satedge_workflow_scheduler.rules.bounds import RequestBounds, request_bounds
+from satedge_workflow_scheduler.rules.deadline import (
     DeadlineMode,
     delivery_limit,
     may_reject,
 )
-from satedge_workflow_scheduler.scheduling.earliest import earliest_arrivals
-from satedge_workflow_scheduler.scheduling.feasibility import FEASIBILITY_TOLERANCE
-from satedge_workflow_scheduler.scheduling.objective import (
+from satedge_workflow_scheduler.rules.earliest import earliest_arrivals
+from satedge_workflow_scheduler.rules.feasibility import FEASIBILITY_TOLERANCE
+from satedge_workflow_scheduler.rules.objective import (
     rejection_weights,
     response_epsilon,
     tardiness_weights,
 )
-from satedge_workflow_scheduler.scheduling.screening import unrealizable_reason
-from satedge_workflow_scheduler.scheduling.windows import arc_windows
+from satedge_workflow_scheduler.rules.screening import unrealizable_reason
+from satedge_workflow_scheduler.rules.windows import arc_windows
 from satedge_workflow_scheduler.solvers.milp.errors import ModelBuildError
 
 ArcId = int

@@ -13,8 +13,6 @@ only the errors of :mod:`.errors`.
 - :mod:`.errors`: the errors a client receives.
 """
 
-from satedge_workflow_scheduler.application.usecases.check import check_result
-from satedge_workflow_scheduler.application.usecases.compare import compare
 from satedge_workflow_scheduler.application.configuration import (
     DEADLINES,
     LEVELS,
@@ -45,14 +43,16 @@ from satedge_workflow_scheduler.application.result import (
     save_result,
 )
 from satedge_workflow_scheduler.application.schemas import json_schemas
+from satedge_workflow_scheduler.application.summary import Summary, summarize
+from satedge_workflow_scheduler.application.usecases.check import check_result
+from satedge_workflow_scheduler.application.usecases.compare import compare
 from satedge_workflow_scheduler.application.usecases.solve import (
     DEFAULT_CONFIG,
     solve,
     solve_file,
 )
-from satedge_workflow_scheduler.application.summary import Summary, summarize
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.scheduling.feasibility import Violation
+from satedge_workflow_scheduler.rules.feasibility import Violation
 
 __all__ = [
     "DEADLINES",

@@ -7,7 +7,7 @@ from pathlib import Path
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.io.results import load_result
-from satedge_workflow_scheduler.scheduling.feasibility import Violation, check
+from satedge_workflow_scheduler.rules.feasibility import Violation, check
 
 
 @translate_errors

@@ -8,7 +8,7 @@ import pytest
 
 from satedge_workflow_scheduler.io import DocumentError
 from satedge_workflow_scheduler.io.files import load_solver_config
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.config import LazyGroup, Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 

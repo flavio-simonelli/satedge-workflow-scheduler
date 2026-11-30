@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from satedge_workflow_scheduler.common.intervals import TIME_TOLERANCE
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.sequential.errors import SequentialConfigError
 
 

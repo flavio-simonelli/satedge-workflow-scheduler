@@ -3,7 +3,7 @@ from __future__ import annotations
 from sample import sample_instance
 
 from satedge_workflow_scheduler.domain.solution import TaskExecution
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
+from satedge_workflow_scheduler.rules.bounds import request_bounds
 from satedge_workflow_scheduler.solvers.sequential.placement.candidates import (
     TaskCandidate,
     task_candidates,

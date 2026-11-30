@@ -29,8 +29,8 @@ from typing import Any, Protocol
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.solution import Schedule, Solution
-from satedge_workflow_scheduler.scheduling.feasibility import FEASIBILITY_TOLERANCE
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import (
+from satedge_workflow_scheduler.rules.feasibility import FEASIBILITY_TOLERANCE
+from satedge_workflow_scheduler.rules.plmm_occupancy import (
     load_profile,
     overloads,
     plmm_intervals,

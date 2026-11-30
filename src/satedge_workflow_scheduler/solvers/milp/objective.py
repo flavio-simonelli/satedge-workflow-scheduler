@@ -1,6 +1,6 @@
 """The objective of the model, as a linear expression over the variables the blocks created.
 
-The coefficients are those of the evaluation of a schedule (``scheduling/objective.py``): the
+The coefficients are those of the evaluation of a schedule (``rules/objective.py``): the
 rejection costs ``κ_r``, the tardiness weights ``ω_r`` and the weight ``ε`` of the response time.
 The objective used by the model is the lexicographic one of the document, (1′) under hard
 deadlines and (1″) under soft ones: the primary term first, and the response time, weighted by
@@ -10,7 +10,7 @@ functions of their own, for the tests and for the proof that ε is small enough.
 
 from __future__ import annotations
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.blocks.base import BuildContext
 from satedge_workflow_scheduler.solvers.milp.blocks.delivery import DeliveryTimes
 from satedge_workflow_scheduler.solvers.milp.blocks.tardiness import TardinessTimes

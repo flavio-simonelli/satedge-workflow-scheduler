@@ -10,7 +10,7 @@ from sample import Built, build, online_instance
 
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Solution
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.errors import SolverError
 from satedge_workflow_scheduler.solvers.milp.backends.fake_recording import (
     FakeRecordingBackend,
@@ -117,7 +117,7 @@ def _solve(
 
 
 def test_the_online_level_keeps_the_committed_calendar_and_passes_the_checker() -> None:
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.feasibility import check
 
     instance, solution = _solve(20.0)
     violations = check(instance, solution, DeadlineMode.HARD)
@@ -130,7 +130,7 @@ def test_the_online_level_keeps_the_committed_calendar_and_passes_the_checker() 
 
 
 def test_a_request_whose_origin_the_plan_never_reaches_is_rejected() -> None:
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.feasibility import check
 
     instance, solution = _solve(math.inf)
     assert check(instance, solution, DeadlineMode.HARD) == ()
@@ -141,7 +141,7 @@ def test_a_request_whose_origin_the_plan_never_reaches_is_rejected() -> None:
 
 @pytest.mark.parametrize("level", [Level.ROUTING, Level.LINK_CONTENTION])
 def test_the_online_state_works_at_the_lower_levels_too(level: Level) -> None:
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.feasibility import check
 
     instance, solution = _solve(20.0, level)
     assert check(instance, solution, DeadlineMode.HARD) == ()

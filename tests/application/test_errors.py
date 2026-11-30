@@ -22,7 +22,7 @@ from satedge_workflow_scheduler.application.errors import (
 from satedge_workflow_scheduler.common.errors import SchedulerError, TimeWindowError
 from satedge_workflow_scheduler.domain.errors import InstanceError
 from satedge_workflow_scheduler.io.errors import DocumentAccessError, DocumentError
-from satedge_workflow_scheduler.scheduling.errors import DeliveryError
+from satedge_workflow_scheduler.rules.errors import DeliveryError
 from satedge_workflow_scheduler.solvers.errors import (
     BackendError,
     InfeasibleModelError,

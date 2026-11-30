@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from satedge_workflow_scheduler.domain.requests import Priority, Request, Task
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode, delivery_limit
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode, delivery_limit
 
 
 def _request(deadline: float) -> Request:

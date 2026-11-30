@@ -8,7 +8,7 @@ from satedge_workflow_scheduler.domain.errors import InstanceError
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.requests import Priority, Request
 from satedge_workflow_scheduler.domain.solution import ObjectiveValue, RequestOutcome
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 
 
 def rejection_weights(requests: Sequence[Request]) -> dict[str, float]:

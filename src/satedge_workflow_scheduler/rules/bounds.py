@@ -41,11 +41,11 @@ from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.network import Network
 from satedge_workflow_scheduler.domain.nodes import NodeId
 from satedge_workflow_scheduler.domain.requests import Request
-from satedge_workflow_scheduler.scheduling.earliest import (
+from satedge_workflow_scheduler.rules.earliest import (
     earliest_arrivals,
     latest_departures,
 )
-from satedge_workflow_scheduler.scheduling.windows import (
+from satedge_workflow_scheduler.rules.windows import (
     arc_windows,
     earliest_finish,
     latest_start,
@@ -135,7 +135,7 @@ def request_bounds(
     """Compute the bounds of ``request``, alone in the network, for the time ``limit``.
 
     The limit is ``τ̂_r``: the deadline with hard deadlines, the horizon with soft ones
-    (:func:`~satedge_workflow_scheduler.scheduling.deadline.delivery_limit`).
+    (:func:`~satedge_workflow_scheduler.rules.deadline.delivery_limit`).
     """
     durations = tuple(
         {s.id: request.hpc_duration(k, s) for s in instance.network.satellites}

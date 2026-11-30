@@ -22,8 +22,8 @@ from satedge_workflow_scheduler.domain.solution import (
     TaskExecution,
     Transfer,
 )
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import Constraint, check
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import Constraint, check
 
 # S1 <-> S2 always available, S2 -> G only in [100, 200]; 1 Gbps, latency 1 s.
 # HPC at 1 Gbps: S1 computes in [0, 50], S2 in [20, 60]. PLMM of 10 Gb.

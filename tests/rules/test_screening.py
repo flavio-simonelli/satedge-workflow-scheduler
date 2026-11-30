@@ -11,9 +11,9 @@ from satedge_workflow_scheduler.domain.network import (
 from satedge_workflow_scheduler.domain.nodes import GroundStation, Satellite
 from satedge_workflow_scheduler.domain.requests import Priority, Request, Task
 from satedge_workflow_scheduler.domain.solution import Schedule, TaskExecution
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.screening import (
+from satedge_workflow_scheduler.rules.bounds import request_bounds
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.screening import (
     unrealizable_reason,
     unrealizable_requests,
 )

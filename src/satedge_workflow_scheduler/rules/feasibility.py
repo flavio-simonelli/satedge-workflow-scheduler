@@ -35,9 +35,9 @@ from satedge_workflow_scheduler.domain.solution import (
     TaskExecution,
     Transfer,
 )
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode, delivery_limit
-from satedge_workflow_scheduler.scheduling.objective import evaluate
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import (
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode, delivery_limit
+from satedge_workflow_scheduler.rules.objective import evaluate
+from satedge_workflow_scheduler.rules.plmm_occupancy import (
     load_profile,
     overloads,
     plmm_intervals,

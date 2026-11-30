@@ -10,8 +10,8 @@ import pytest
 from sample import online_instance, sample_instance
 
 from satedge_workflow_scheduler.domain.solution import SolveStatus
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import check
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import check
 from satedge_workflow_scheduler.solvers.errors import SolverError
 from satedge_workflow_scheduler.solvers.milp.backends.fake_recording import (
     FakeRecordingBackend,

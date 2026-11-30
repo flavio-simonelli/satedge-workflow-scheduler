@@ -17,8 +17,8 @@ from satedge_workflow_scheduler.common.intervals import TIME_TOLERANCE
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.network import Network
 from satedge_workflow_scheduler.domain.requests import Request
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds, request_bounds
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode, delivery_limit
+from satedge_workflow_scheduler.rules.bounds import RequestBounds, request_bounds
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode, delivery_limit
 
 
 def unrealizable_reason(

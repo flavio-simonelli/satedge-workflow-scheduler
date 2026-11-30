@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from sample import sample_instance
 
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
+from satedge_workflow_scheduler.rules.bounds import request_bounds
 from satedge_workflow_scheduler.solvers.sequential.pending_raw import (
     pending_raw_occupancy,
 )

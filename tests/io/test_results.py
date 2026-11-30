@@ -10,7 +10,7 @@ from sample import sample_instance
 
 from satedge_workflow_scheduler.io import DocumentError
 from satedge_workflow_scheduler.io.results import read_result, write_result
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.run import SolverRun
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 from satedge_workflow_scheduler.solvers.sequential.solver import SequentialSolver

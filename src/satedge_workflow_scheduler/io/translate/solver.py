@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from satedge_workflow_scheduler.io.documents import SolverDoc
 from satedge_workflow_scheduler.io.errors import DocumentError
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.backends.ports import SolveParams
 from satedge_workflow_scheduler.solvers.milp.config import (
     LazyGroup,

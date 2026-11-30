@@ -3,7 +3,7 @@ change nothing in the optimum.
 
 The unit tests read the sets of :class:`Reductions` and the model the builder writes with them, on
 small instances whose intervals are easy to compute by hand. The tests with Gurobi solve each
-instance with and without the reductions and compare the two optima, checked by the scheduling
+instance with and without the reductions and compare the two optima, checked by the rules
 module, which does not know the model.
 """
 
@@ -27,8 +27,8 @@ from satedge_workflow_scheduler.domain.network import (
 from satedge_workflow_scheduler.domain.nodes import GroundStation, Satellite
 from satedge_workflow_scheduler.domain.requests import Priority, Request, Task
 from satedge_workflow_scheduler.domain.solution import Schedule, Transfer
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import check
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import check
 from satedge_workflow_scheduler.solvers.errors import InfeasibleModelError
 from satedge_workflow_scheduler.solvers.milp.backends.fake_recording import (
     FakeRecordingBackend,

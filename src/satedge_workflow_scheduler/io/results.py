@@ -28,8 +28,8 @@ from satedge_workflow_scheduler.io.errors import DocumentError
 from satedge_workflow_scheduler.io.reading import describe_validation_error
 from satedge_workflow_scheduler.io.textfile import read_text, write_text
 from satedge_workflow_scheduler.io.translate.schedule import schedule_from_documents
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import Violation
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import Violation
 from satedge_workflow_scheduler.solvers.run import SolverRun
 
 GENERATOR = "satedge-workflow-scheduler"

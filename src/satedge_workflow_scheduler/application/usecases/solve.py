@@ -13,11 +13,11 @@ from satedge_workflow_scheduler.application.result import (
 )
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.io.files import load_instance, load_solver_config
-from satedge_workflow_scheduler.scheduling.feasibility import check
+from satedge_workflow_scheduler.rules.feasibility import check
+from satedge_workflow_scheduler.solvers.base import Solver
 from satedge_workflow_scheduler.solvers.milp.backends.gurobi import GurobiBackend
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.milp.solver import MilpSolver
-from satedge_workflow_scheduler.solvers.base import Solver
 from satedge_workflow_scheduler.solvers.milp.strategy import BackendFactory
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 from satedge_workflow_scheduler.solvers.sequential.solver import SequentialSolver

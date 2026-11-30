@@ -11,7 +11,7 @@ import pytest
 from sample import Built, build, sample_instance
 
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.errors import SolverError
 from satedge_workflow_scheduler.solvers.milp.backends.ports import SolveParams
 from satedge_workflow_scheduler.solvers.milp.blocks.link_window import LinkWindowBlock
@@ -115,7 +115,7 @@ def test_without_the_plmm_the_tight_instance_overloads_s1() -> None:
 
 
 def test_the_lazy_loop_adds_s1_and_reaches_the_eager_optimum() -> None:
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.feasibility import check
 
     instance = _tight()
     data = ModelData(instance, DeadlineMode.HARD)
@@ -138,7 +138,7 @@ def test_the_lazy_loop_adds_s1_and_reaches_the_eager_optimum() -> None:
 
 
 def test_the_two_formulations_agree_when_the_memory_is_full() -> None:
-    from satedge_workflow_scheduler.scheduling.feasibility import check
+    from satedge_workflow_scheduler.rules.feasibility import check
 
     instance = _tight()
     data = ModelData(instance, DeadlineMode.HARD)

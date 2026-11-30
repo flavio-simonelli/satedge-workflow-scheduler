@@ -12,7 +12,7 @@ from satedge_workflow_scheduler.application import (
     configure_solver,
 )
 from satedge_workflow_scheduler.application.usecases.solve import MILP_CONFIG
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.sequential.config import SequentialConfig
 

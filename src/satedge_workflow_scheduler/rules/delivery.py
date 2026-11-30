@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.solution import Schedule
-from satedge_workflow_scheduler.scheduling.errors import DeliveryError
+from satedge_workflow_scheduler.rules.errors import DeliveryError
 
 
 def delivery_time(

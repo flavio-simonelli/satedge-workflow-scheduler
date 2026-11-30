@@ -6,7 +6,7 @@ import pytest
 from sample import sample_instance
 
 from satedge_workflow_scheduler.domain.network import Network
-from satedge_workflow_scheduler.scheduling.earliest import (
+from satedge_workflow_scheduler.rules.earliest import (
     Crossing,
     earliest_arrivals,
     path_to,
@@ -55,7 +55,7 @@ def test_a_crossing_that_is_impossible_closes_the_arc() -> None:
 def test_the_latest_departure_is_found_backward_through_the_intermediate_satellite() -> (
     None
 ):
-    from satedge_workflow_scheduler.scheduling.earliest import latest_departures
+    from satedge_workflow_scheduler.rules.earliest import latest_departures
 
     network = sample_instance().network
 

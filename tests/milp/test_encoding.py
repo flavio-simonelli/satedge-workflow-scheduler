@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from sample import Built, build, sample_instance
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.backends.ports import BackendStatus
 from satedge_workflow_scheduler.solvers.milp.config import Level, MilpConfig
 from satedge_workflow_scheduler.solvers.milp.decoding import decode

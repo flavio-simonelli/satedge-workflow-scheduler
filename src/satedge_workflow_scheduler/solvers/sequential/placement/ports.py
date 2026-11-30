@@ -12,7 +12,7 @@ from typing import Protocol
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.requests import Request
 from satedge_workflow_scheduler.domain.solution import Schedule
-from satedge_workflow_scheduler.scheduling.bounds import RequestBounds
+from satedge_workflow_scheduler.rules.bounds import RequestBounds
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 
 

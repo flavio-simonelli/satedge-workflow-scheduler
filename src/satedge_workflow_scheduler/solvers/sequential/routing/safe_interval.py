@@ -23,7 +23,7 @@ A route never goes back to a node it has already visited. This is the only reaso
 miss a route that exists, since the earliest label of a state may come through a node that a
 later, discarded label would have avoided.
 
-The search has the same shape as :func:`~satedge_workflow_scheduler.scheduling.earliest.earliest_arrivals`
+The search has the same shape as :func:`~satedge_workflow_scheduler.rules.earliest.earliest_arrivals`
 (a Dijkstra with the arrival as the label), but its states are pairs and its expansion depends on
 the route so far, so the two are not shared.
 """
@@ -38,8 +38,8 @@ from satedge_workflow_scheduler.common.intervals import TIME_TOLERANCE
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.domain.network import Arc
 from satedge_workflow_scheduler.domain.nodes import NodeId
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import FreeInterval
-from satedge_workflow_scheduler.scheduling.windows import arc_windows, earliest_finish
+from satedge_workflow_scheduler.rules.plmm_occupancy import FreeInterval
+from satedge_workflow_scheduler.rules.windows import arc_windows, earliest_finish
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 from satedge_workflow_scheduler.solvers.sequential.routing.ports import (
     Hop,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from satedge_workflow_scheduler.common.intervals import TimeWindow, WindowSet
 from satedge_workflow_scheduler.domain.nodes import Satellite
 from satedge_workflow_scheduler.domain.solution import TaskExecution, Transfer
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import PlmmOccupancyInterval
+from satedge_workflow_scheduler.rules.plmm_occupancy import PlmmOccupancyInterval
 from satedge_workflow_scheduler.solvers.sequential.reservations import Reservations
 
 EPS = 1e-9

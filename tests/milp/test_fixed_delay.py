@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from sample import Built, build, sample_instance
 
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.milp.blocks.delivery import DeliveryTimes
 from satedge_workflow_scheduler.solvers.milp.blocks.fixed_delay import (
     FixedDelayBlock,

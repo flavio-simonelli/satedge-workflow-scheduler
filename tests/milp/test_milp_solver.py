@@ -13,8 +13,8 @@ from sample import sample_instance
 pytest.importorskip("gurobipy")
 
 from satedge_workflow_scheduler.domain.solution import Solution, SolveStatus
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import check
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import check
 from satedge_workflow_scheduler.solvers.milp.backends.gurobi import (
     GurobiBackend,
 )

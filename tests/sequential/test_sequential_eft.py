@@ -7,11 +7,11 @@ from satedge_workflow_scheduler.domain.solution import (
     Solution,
     SolveStatus,
 )
-from satedge_workflow_scheduler.scheduling.bounds import request_bounds
-from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
-from satedge_workflow_scheduler.scheduling.feasibility import check
-from satedge_workflow_scheduler.scheduling.objective import evaluate
-from satedge_workflow_scheduler.scheduling.plmm_occupancy import PlmmOccupancyInterval
+from satedge_workflow_scheduler.rules.bounds import request_bounds
+from satedge_workflow_scheduler.rules.deadline import DeadlineMode
+from satedge_workflow_scheduler.rules.feasibility import check
+from satedge_workflow_scheduler.rules.objective import evaluate
+from satedge_workflow_scheduler.rules.plmm_occupancy import PlmmOccupancyInterval
 from satedge_workflow_scheduler.solvers.sequential.placement.eft import EftScheduler
 from satedge_workflow_scheduler.solvers.sequential.placement.ports import (
     PlanFailure,

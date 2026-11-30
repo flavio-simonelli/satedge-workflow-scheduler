@@ -10,9 +10,9 @@ model keeps it fixed, and copying it avoids the rounding of the solver.
 The delivery of an accepted request is read from the calendar, as the checker does: the arrival of
 its final output at the ground station. A rejection is read from ``ρ``.
 
-The objective is not read from the solver: it is evaluated on the outcomes, as the scheduling
+The objective is not read from the solver: it is evaluated on the outcomes, as the rules
 module does, so that the value reported is the value of the schedule. Checking the solution is
-the job of :func:`satedge_workflow_scheduler.scheduling.feasibility.check`, not of the decoder.
+the job of :func:`satedge_workflow_scheduler.rules.feasibility.check`, not of the decoder.
 """
 
 from __future__ import annotations
@@ -28,10 +28,10 @@ from satedge_workflow_scheduler.domain.solution import (
     TaskExecution,
     Transfer,
 )
-from satedge_workflow_scheduler.scheduling.delivery import delivery_time
-from satedge_workflow_scheduler.scheduling.errors import DeliveryError
-from satedge_workflow_scheduler.scheduling.feasibility import FEASIBILITY_TOLERANCE
-from satedge_workflow_scheduler.scheduling.objective import evaluate
+from satedge_workflow_scheduler.rules.delivery import delivery_time
+from satedge_workflow_scheduler.rules.errors import DeliveryError
+from satedge_workflow_scheduler.rules.feasibility import FEASIBILITY_TOLERANCE
+from satedge_workflow_scheduler.rules.objective import evaluate
 from satedge_workflow_scheduler.solvers.errors import SolverError
 from satedge_workflow_scheduler.solvers.milp.backends.ports import BackendStatus
 from satedge_workflow_scheduler.solvers.milp.blocks.delivery import DeliveryTimes
