@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import Result, SolverConfig
-from satedge_workflow_scheduler.application.solve import solve
+from satedge_workflow_scheduler.application.usecases.solve import solve
 from satedge_workflow_scheduler.domain.instance import ProblemInstance
 from satedge_workflow_scheduler.solvers.milp.strategy import BackendFactory
 

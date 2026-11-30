@@ -12,7 +12,7 @@ from pathlib import Path
 
 from satedge_workflow_scheduler.application.errors import translate_errors
 from satedge_workflow_scheduler.application.result import SolverConfig
-from satedge_workflow_scheduler.application.solve import DEFAULT_CONFIG
+from satedge_workflow_scheduler.application.usecases.solve import DEFAULT_CONFIG
 from satedge_workflow_scheduler.io.files import load_solver_config
 from satedge_workflow_scheduler.scheduling.deadline import DeadlineMode
 from satedge_workflow_scheduler.solvers.errors import SolverConfigError

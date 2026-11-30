@@ -1,13 +1,11 @@
-"""Use cases: the operations the scheduler offers, built on the domain, the solvers and the files.
+"""The application layer: the use cases of the scheduler, and the support they need.
 
 This is what other programs use, such as the constellation simulator; the command line in
 :mod:`satedge_workflow_scheduler.interface.cli` is a thin layer over it. Every use case raises
 only the errors of :mod:`.errors`.
 
+- :mod:`.usecases`: the use cases, one module each (solve, compare, check).
 - :mod:`.result`: the outcome of a solve, and how to save it.
-- :mod:`.solve`: solve an instance, from Python objects or from files.
-- :mod:`.compare`: solve one instance with several configurations.
-- :mod:`.check`: check a stored result against its instance.
 - :mod:`.configuration`: the solver configuration, from a file and the options of a client.
 - :mod:`.summary`: the figures of a solve, ready to be shown.
 - :mod:`.files`: read and write instances, epoch states, solver configurations and results.
@@ -15,8 +13,8 @@ only the errors of :mod:`.errors`.
 - :mod:`.errors`: the errors a client receives.
 """
 
-from satedge_workflow_scheduler.application.check import check_result
-from satedge_workflow_scheduler.application.compare import compare
+from satedge_workflow_scheduler.application.usecases.check import check_result
+from satedge_workflow_scheduler.application.usecases.compare import compare
 from satedge_workflow_scheduler.application.configuration import (
     DEADLINES,
     LEVELS,
@@ -47,7 +45,7 @@ from satedge_workflow_scheduler.application.result import (
     save_result,
 )
 from satedge_workflow_scheduler.application.schemas import json_schemas
-from satedge_workflow_scheduler.application.solve import (
+from satedge_workflow_scheduler.application.usecases.solve import (
     DEFAULT_CONFIG,
     solve,
     solve_file,
